@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           input: { text: input },
-          voice: { languageCode: "es-ES", name: Deno.env.get("GOOGLE_TTS_VOICE") ?? "es-ES-Chirp3-HD-Aoede" },
+          voice: { languageCode: "es-ES", name: Deno.env.get("GOOGLE_TTS_VOICE") ?? "es-ES-Chirp3-HD-Puck" },
           audioConfig: { audioEncoding: "MP3" },
         }),
       });
