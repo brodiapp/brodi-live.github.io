@@ -10,6 +10,7 @@ import { S, myShort, save } from '../../state/store.js';
 import { runtime } from '../../state/runtime.js';
 import { sendMessage } from '../../services/social.js';
 import { replay } from '../../services/inbox.js';
+import { onVoice, playing } from '../../services/voice.js';
 import { MAX_REC, canRecord, micError, startRecording, unlockAudio } from '../../services/voice.js';
 import { I } from '../components/icons.js';
 import { lsheet, ov, toast } from '../components/overlay.js';
@@ -207,13 +208,15 @@ const what = (x) => (x.k === 'voice' ? `Nota de voz · ${fT(x.du || 0)}` : x.m);
 
 /** Aviso arriba al recibir algo. Tocarlo abre la bandeja. */
 export function banner(x) {
+  if (document.querySelector('#ov .lsheet[data-k="inbox"]')) return inbox();
   document.querySelectorAll('.banner').forEach((b) => b.remove());
   const b = document.createElement('button');
   b.className = 'banner';
-  b.dataset.act = 'inbox';
-  b.innerHTML = `${av(x.a, '', false, x.avatar)}<div class="tx"><b>${esc(x.a)}</b><i>${x.k === 'voice' ? I.mic : ''}${esc(what(x))}</i></div><span class="when">ahora</span>`;
+  b.dataset.act = x.blocked ? 'replay' : 'inbox';
+  if (x.blocked) b.dataset.id = x.id;
+  b.innerHTML = `${av(x.a, 'xs', false, x.avatar)}<b>${esc(x.a)}</b><i>${x.k === 'voice' ? I.mic : ''}${esc(x.blocked ? 'Toca para escuchar' : what(x))}</i>`;
   $('#app').appendChild(b);
-  setTimeout(() => b.remove(), 7000);
+  setTimeout(() => b.remove(), x.blocked ? 12000 : 4500);
 }
 
 export function inbox() {
@@ -223,13 +226,40 @@ export function inbox() {
   lsheet(
     'inbox',
     'Mensajes',
-    L.length
+    (L.length
       ? `<div class="grp gap">${L.map(
           (x) =>
-            `<button class="row msg" data-act="replay" data-id="${esc(x.id)}">${av(x.a, '', false, x.avatar)}<div class="tx"><b>${esc(x.a)}</b><i>${x.k === 'voice' ? I.mic : x.k === 'cheer' ? I.heart : ''}${esc(what(x))}</i></div><span class="rt num">${fC(x.at)}</span>${x.au || x.k !== 'voice' ? `<span class="ib">${I.play}</span>` : ''}</button>`,
+            `<div class="row msg${playing() === x.id ? ' on' : ''}"><button class="mm" data-act="replay" data-id="${esc(x.id)}">${av(x.a, '', false, x.avatar)}<div class="tx"><b>${esc(x.a)}</b><i>${x.k === 'voice' ? I.mic : x.k === 'cheer' ? I.heart : ''}${esc(what(x))}</i></div><span class="rt num">${fC(x.at)}</span>${x.au || x.k !== 'voice' ? `<span class="ib pl">${I.play}<i class="eq"><b></b><b></b><b></b></i></span>` : ''}</button>${x.from ? `<button class="ib more" data-act="msgMore" data-id="${esc(x.from)}" data-name="${esc(x.a)}" aria-label="Opciones">···</button>` : ''}</div>`,
         ).join('')}</div><div class="foot">Toca un mensaje para volver a escucharlo.</div>`
-      : `<div class="grp gap"><div class="empty"><b>Aún no hay mensajes</b>Cuando alguien te anime, te escriba o te mande una nota de voz, sonará aquí.</div></div>`,
+      : `<div class="grp gap"><div class="empty"><b>Aún no hay mensajes</b>Cuando alguien te anime, te escriba o te mande una nota de voz, sonará aquí.</div></div>`) +
+      msgPrefs(),
   );
 }
 
 export const replayMsg = (id) => replay(id);
+
+/** Quién puede escribirte y a quién has bloqueado. */
+export function msgPrefs() {
+  const o = [
+    ['all', 'Todos los que te siguen'],
+    ['friends', 'Solo amigos'],
+    ['none', 'Nadie'],
+  ];
+  return `<div class="sec"><h2>Quién puede escribirte</h2></div><div class="grp">${o
+    .map(([k, t]) => `<button class="row" data-act="msgPref" data-id="${k}"><div class="tx"><b>${t}</b></div>${S.msgs === k ? I.ck : ''}</button>`)
+    .join('')}</div>${
+    S.blocked.length
+      ? `<div class="sec"><h2>Bloqueados</h2><span>${S.blocked.length}</span></div><div class="grp">${S.blocked
+          .map((b) => `<div class="row"><div class="tx"><b>${esc((S.blockedNames || {})[b] || 'Usuario')}</b></div><button class="btn sm" data-act="unblock" data-id="${esc(b)}">Desbloquear</button></div>`)
+          .join('')}</div>`
+      : ''
+  }`;
+}
+
+/* Marca en pantalla el mensaje que está sonando (y lo desmarca al acabar). */
+onVoice((id) => {
+  for (const r of document.querySelectorAll('.row.msg.on')) r.classList.remove('on');
+  if (!id) return;
+  for (const b of document.querySelectorAll('.row.msg [data-act=replay]'))
+    if (b.dataset.id === id) b.parentElement.classList.add('on');
+});

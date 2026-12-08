@@ -148,7 +148,14 @@ function cardHTML(rn, r) {
   else if (rn.me)
     h += `<div class="act"><button class="btn sm" data-act="copySum">${I.share}Copiar resumen</button><span class="grow"></span><button class="btn sm or" data-act="newRun">Hecho</button></div>`;
   else
-    h += `<div class="acts">${r.len && !rn.done ? ab('alertNext', I.bell, 'Avísame', '', rn.id) : ''}${ab('cheer', I.heart, rn.done ? 'Felicitar' : 'Ánimo', 'pri', rn.id)}${ab('msg', I.bubble, 'Mensaje', '', rn.id)}${ab('voice', I.mic, 'Voz', '', rn.id)}</div>`;
+  {
+    const can = rn.msgs !== 'none' && (rn.msgs !== 'friends' || rn.friend);
+    h += `<div class="acts">${r.len && !rn.done ? ab('alertNext', I.bell, 'Avísame', '', rn.id) : ''}${
+      can
+        ? ab('cheer', I.heart, rn.done ? 'Felicitar' : 'Ánimo', 'pri', rn.id) + ab('msg', I.bubble, 'Mensaje', '', rn.id) + ab('voice', I.mic, 'Voz', '', rn.id)
+        : `<span class="nomsg">${rn.msgs === 'none' ? 'No recibe mensajes' : 'Solo recibe mensajes de amigos'}</span>`
+    }</div>`;
+  }
   return h;
 }
 

@@ -518,3 +518,11 @@
   color: var(--ink2);
   font-size: 15px;
 }
+
+.nomsg {
+  flex: 1;
+  align-self: center;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink2);
+}

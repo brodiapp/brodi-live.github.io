@@ -23,14 +23,20 @@ import { hareBtn } from './tracker.js';
 const myAvatar = () => (S.strava && S.strava.avatar) || null;
 
 /** Tarjeta principal: carrera en curso, tu próxima carrera o salir a correr. */
+/** Las cifras de la tarjeta de tu salida (lo único que cambia cada segundo). */
+function heroStats(m) {
+  const r = race(m.raceId) || FREE,
+    pj = proj(m, r),
+    l = lastP(m);
+  return `<div><b>${fK(l.d, l.d < 100000 ? 2 : 1)}</b>km</div><div><b>${m.pre ? '0:00' : fT(nowOf(m))}</b>tiempo</div><div><b>${fP(m.pausedAt ? 0 : paceNow(m) || (r.len ? pj.p : 0))}</b>min/km</div>`;
+}
+
 function heroBody() {
   const m = meNow();
   if (m && !m.done) {
-    const r = race(m.raceId) || FREE,
-      pj = proj(m, r),
-      l = lastP(m);
-    return `<div class="hk">${pillOf(m)}<span>${esc(r.free ? 'Salida libre' : r.name)}</span></div>
-    <div class="kp"><div><b>${fK(l.d, l.d < 100000 ? 2 : 1)}</b>km</div><div><b>${m.pre ? '0:00' : fT(nowOf(m))}</b>tiempo</div><div><b>${fP(m.pausedAt ? 0 : paceNow(m) || (r.len ? pj.p : 0))}</b>min/km</div></div>
+    const r = race(m.raceId) || FREE;
+    return `<div class="hk" id="hpill">${pillOf(m)}<span>${esc(r.free ? 'Salida libre' : r.name)}</span></div>
+    <div class="kp" id="hstat">${heroStats(m)}</div>
     <div class="ha one"><button class="btn or" data-act="open" data-id="me">${I.run}Volver a tu carrera</button></div>`;
   }
   return `<h3>¿Salimos?</h3><div class="mt">Tu ruta, ritmos y amigos siguiéndote en directo.</div>
@@ -106,7 +112,7 @@ export function renderHoy() {
     feed = feedItems();
   $('#hoy').innerHTML =
     `<div class="lt hello"><div><small>${cap(DAYS[d.getDay()])}, ${d.getDate()} de ${MON[d.getMonth()]}</small><h1>${nm === 'Tú' ? 'Hola' : 'Hola, ' + esc(nm)}</h1></div><button class="avb" data-act="tab" data-t="per" aria-label="Perfil">${av(myName(), '', false, myAvatar())}${pendingReqs().length ? '<em></em>' : ''}</button></div>` +
-    `<div class="hero${withMap ? '' : ' plain'}">${withMap ? '<div class="mp" id="hmap"></div>' : ''}<div class="bd" id="hbody">${heroBody()}</div></div>
+    `<div class="hero${withMap ? '' : ' plain'}">${withMap ? '<div class="mp" id="hmap" data-act="open" data-id="me" role="button" aria-label="Abrir tu carrera"></div>' : ''}<div class="bd" id="hbody">${heroBody()}</div></div>
     ${raceCard()}
     <div id="livewrap"><div class="sec"><h2>En directo</h2><span id="livecount"></span></div><div id="rail"></div></div>
     <div class="sec"><h2>Actividad</h2></div>
@@ -124,7 +130,12 @@ export function tickHoy() {
   const hb = $('#hbody');
   if (!hb) return;
   const m = meNow();
-  if (m && !m.done) hb.innerHTML = heroBody();
+  /* solo se cambian las cifras: si se rehace el botón cada segundo, en iPhone el toque se pierde */
+  const st = $('#hstat');
+  if (m && !m.done && st) {
+    st.innerHTML = heroStats(m);
+    $('#hpill').firstElementChild.outerHTML = pillOf(m);
+  } else if (m && !m.done) hb.innerHTML = heroBody();
   if (views.heroMap) {
     const r = race(m && !m.done ? m.raceId : S.raceId);
     views.heroMap.setRace(r && r.pts ? r : null);
@@ -133,13 +144,18 @@ export function tickHoy() {
   const L = rankList(runners().filter((x) => !x.me && !x.done)),
     el = $('#rail');
   $('#livewrap').style.display = L.length ? '' : 'none';
-  el.innerHTML = L.length
-    ? `<div class="rail">${L.map((rn) => {
-        const r = race(rn.raceId) || FREE,
-          pj = proj(rn, r),
-          l = lastP(rn);
-        return `<button class="fc" data-act="open" data-id="${esc(rn.id)}"><div class="top">${av(rn.name, '', false, rn.avatar)}${r.len ? ringSVG(l.d / r.len, 40, 4, 'var(--acc)') : pillOf(rn)}</div><b>${esc(rn.name)}</b><i>${esc(subOf(rn, r, pj))}</i><div class="pj num">${rn.pre ? '—' : r.len ? fT(pj.fin) : fK(l.d) + ' km'}</div><i>${esc(rn.free ? statusOf(rn) : 'meta estimada')}</i></button>`;
-      }).join('')}</div>`
-    : '';
+  const card = (rn) => {
+    const r = race(rn.raceId) || FREE,
+      pj = proj(rn, r),
+      l = lastP(rn);
+    return `<div class="top">${av(rn.name, '', false, rn.avatar)}${r.len ? ringSVG(l.d / r.len, 40, 4, 'var(--acc)') : pillOf(rn)}</div><b>${esc(rn.name)}</b><i>${esc(subOf(rn, r, pj))}</i><div class="pj num">${rn.pre ? '—' : r.len ? fT(pj.fin) : fK(l.d) + ' km'}</div><i>${esc(rn.free ? statusOf(rn) : 'meta estimada')}</i>`;
+  };
+  const ids = L.map((x) => x.id).join('|'),
+    btns = el.querySelectorAll('.fc');
+  if (L.length && el.dataset.ids === ids && btns.length === L.length) L.forEach((rn, i) => (btns[i].innerHTML = card(rn)));
+  else {
+    el.dataset.ids = ids;
+    el.innerHTML = L.length ? `<div class="rail">${L.map((rn) => `<button class="fc" data-act="open" data-id="${esc(rn.id)}">${card(rn)}</button>`).join('')}</div>` : '';
+  }
   $('#livecount').textContent = L.length || '';
 }

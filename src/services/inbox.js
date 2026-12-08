@@ -15,8 +15,11 @@ if (!runtime.inbox.length && S.inbox.length) runtime.inbox = S.inbox.slice();
  * @param {string} at  fecha de envío (ISO)
  */
 export function receive(o, from, at) {
+  if (S.blocked.includes(from.id) || S.msgs === 'none') return;
+  if (S.msgs === 'friends' && !S.friends.some((f) => f.id === from.id)) return;
   const msg = {
     id: from.id + ':' + at,
+    from: from.id,
     k: o.k || 'cheer',
     m: String(o.m || '').slice(0, 280),
     a: o.a || from.display_name || 'Un amigo',
@@ -33,17 +36,19 @@ export function receive(o, from, at) {
   S.unread = (S.unread || 0) + 1;
   save();
   ui.banner(msg);
-  if (msg.k === 'voice' && msg.au) playClip(msg.au, msg.mt, 'Nota de voz de ' + msg.a);
-  else if (msg.au) playClip(msg.au, msg.mt);
-  else if (msg.k === 'text') say(msg.a + ' dice: ' + msg.m);
-  else say(msg.a + ': ' + msg.m);
+  const blocked = () => ui.banner({ ...msg, blocked: true });
+  if (msg.k === 'voice' && msg.au) playClip(msg.au, msg.mt, 'Nota de voz de ' + msg.a, blocked, msg.id);
+  else if (msg.au) playClip(msg.au, msg.mt, '', blocked, msg.id);
+  else say(spoken(msg), msg.id);
 }
+
+const spoken = (x) => (x.k === 'text' ? x.a + ' dice: ' + x.m : x.a + ': ' + x.m);
 
 /** Vuelve a reproducir un mensaje recibido. */
 export function replay(id) {
   const x = runtime.inbox.find((m) => m.id === id);
   if (!x) return;
-  playNow(x.k === 'text' ? x.a + ' dice: ' + x.m : x.a + ': ' + x.m, x.au, x.mt);
+  playNow(spoken(x), x.au, x.mt, x.id);
 }
 
 /** Aviso hablado para quien sigue (por ejemplo, "llega al km 30 en 3 min"). */

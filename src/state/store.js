@@ -29,6 +29,11 @@ export const S = {
   id: pick('id', null),
   friends: pick('friends', []),
   deny: pick('deny', []),
+  /** Quién puede mandarte mensajes: 'all' | 'friends' | 'none'. */
+  msgs: pick('msgs', 'all'),
+  /** Usuarios bloqueados: no te pueden escribir ni ser tus amigos. */
+  blocked: pick('blocked', []),
+  blockedNames: pick('blockedNames', {}),
   follows: pick('follows', []),
   sent: pick('sent', {}),
   hideAfter: pick('hideAfter', true),
@@ -71,6 +76,9 @@ export const save = () =>
     id: S.id,
     friends: S.friends,
     deny: S.deny,
+    msgs: S.msgs,
+    blocked: S.blocked,
+    blockedNames: S.blockedNames,
     follows: S.follows,
     sent: S.sent,
     hideAfter: S.hideAfter,

@@ -34,31 +34,91 @@ export function unlockAudio() {
   } catch (e) {}
 }
 
+/* Quién está sonando ahora, para que la interfaz lo marque (la fila de la bandeja, el aviso). */
+let listener = null,
+  current = null;
+/** La interfaz se suscribe aquí: `fn(id | null)` cada vez que empieza o termina un mensaje. */
+export const onVoice = (fn) => (listener = fn);
+export const playing = () => current;
+function mark(id) {
+  current = id || null;
+  try {
+    listener && listener(current);
+  } catch (e) {}
+}
+
+/* iPhone (iOS 17+): que el audio de la web suene aunque el móvil esté en silencio. */
+try {
+  if (typeof navigator !== 'undefined' && navigator.audioSession) navigator.audioSession.type = 'playback';
+} catch (e) {}
+
+/* base64 → URL de blob: en iPhone arranca mucho antes que un data: largo */
+const urls = new Map();
+function srcOf(b64, mime) {
+  if (urls.has(b64)) return urls.get(b64);
+  let u;
+  try {
+    const bin = atob(b64),
+      a = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    u = URL.createObjectURL(new Blob([a], { type: mime || 'audio/mp4' }));
+  } catch (e) {
+    u = 'data:' + (mime || 'audio/mp4') + ';base64,' + b64;
+  }
+  if (urls.size > 40) urls.clear();
+  urls.set(b64, u);
+  return u;
+}
+
+/** Para lo que esté sonando (audio o voz). */
+export function stopVoice() {
+  try {
+    if (el) el.pause();
+  } catch (e) {}
+  try {
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+  } catch (e) {}
+  mark(null);
+}
+
 /**
  * Reproduce YA, dentro del toque (iPhone solo deja sonar audio iniciado por un toque).
- * Para volver a escuchar un mensaje desde la bandeja.
+ * Para volver a escuchar un mensaje desde la bandeja. Si ese mismo ya suena, lo para.
  */
-export function playNow(text, b64, mime) {
+export function playNow(text, b64, mime, id) {
   unlocked = true;
-  try {
-    speechSynthesis.cancel();
-  } catch (e) {}
+  if (id && current === id) return stopVoice();
+  stopVoice();
+  mark(id);
   if (b64) {
     try {
       if (!el) el = new Audio();
-      el.src = 'data:' + (mime || 'audio/mp4') + ';base64,' + b64;
+      el.onended = el.onerror = () => current === id && mark(null);
+      el.src = srcOf(b64, mime);
       const p = el.play();
-      if (p && p.catch) p.catch(() => {});
-    } catch (e) {}
+      if (p && p.catch) p.catch(() => mark(null));
+    } catch (e) {
+      mark(null);
+    }
     return;
   }
   try {
-    const u = new SpeechSynthesisUtterance(text),
-      v = bestVoice();
-    u.lang = v ? v.lang : 'es-ES';
-    if (v) u.voice = v;
+    const u = utter(text);
+    u.onend = u.onerror = () => current === id && mark(null);
+    speechSynthesis.resume();
     speechSynthesis.speak(u);
-  } catch (e) {}
+  } catch (e) {
+    mark(null);
+  }
+}
+
+function utter(text) {
+  const u = new SpeechSynthesisUtterance(text),
+    v = bestVoice();
+  u.lang = v ? v.lang : 'es-ES';
+  if (v) u.voice = v;
+  u.rate = 1.02;
+  return u;
 }
 
 /** La voz en español con mejor calidad disponible en el dispositivo (las "mejoradas" de iOS si están). */
@@ -75,34 +135,45 @@ function bestVoice() {
   return vs.sort((a, b) => score(b) - score(a))[0] || null;
 }
 
-function speak(text) {
+function speak(text, id) {
   return new Promise((res) => {
-    try {
-      const u = new SpeechSynthesisUtterance(text),
-        v = bestVoice();
-      u.lang = v ? v.lang : 'es-ES';
-      if (v) u.voice = v;
-      u.rate = 1.02;
-      u.onend = u.onerror = () => res();
-      speechSynthesis.speak(u);
-      setTimeout(res, 2000 + text.length * 90);
-    } catch (e) {
+    const done = () => {
+      if (id && current === id) mark(null);
       res();
+    };
+    try {
+      const u = utter(text);
+      u.onend = u.onerror = done;
+      if (id) mark(id);
+      speechSynthesis.resume();
+      speechSynthesis.speak(u);
+      setTimeout(done, 2500 + text.length * 90);
+    } catch (e) {
+      done();
     }
   });
 }
 
-function play(src) {
+function play(src, onBlocked, id) {
   return new Promise((res) => {
+    const done = () => {
+      if (id && current === id) mark(null);
+      res();
+    };
     try {
       if (!el) el = new Audio();
-      el.onended = el.onerror = () => res();
+      el.onended = el.onerror = done;
       el.src = src;
+      if (id) mark(id);
       const p = el.play();
-      if (p && p.catch) p.catch(() => res());
-      setTimeout(res, 60000);
+      if (p && p.catch)
+        p.catch(() => {
+          onBlocked && onBlocked();
+          done();
+        });
+      setTimeout(done, 60000);
     } catch (e) {
-      res();
+      done();
     }
   });
 }
@@ -114,14 +185,18 @@ function enqueue(fn) {
 }
 
 /** Lee un texto con la voz del dispositivo. */
-export const say = (text) => enqueue(() => speak(text));
+export const say = (text, id) => enqueue(() => speak(text, id));
 
 /** Reproduce un clip (base64). Si `intro` viene, lo dice antes con la voz del dispositivo. */
-export const playClip = (b64, mime, intro = '') =>
+export const playClip = (b64, mime, intro = '', onBlocked, id) =>
   enqueue(async () => {
-    if (intro) await speak(intro);
-    await play('data:' + (mime || 'audio/mp4') + ';base64,' + b64);
+    if (intro) await speak(intro, id);
+    await play(srcOf(b64, mime), onBlocked, id);
   });
+
+/* iPhone: el primer toque en cualquier parte deja el audio listo para que los mensajes suenen solos */
+if (typeof document !== 'undefined')
+  for (const ev of ['touchend', 'click']) document.addEventListener(ev, () => unlockAudio(), { capture: true, passive: true });
 
 /* ---------- grabación de notas de voz ---------- */
 

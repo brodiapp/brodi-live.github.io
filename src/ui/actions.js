@@ -197,6 +197,36 @@ export const ACT = {
         .then(() => {});
     shareSheet();
   },
+  msgMore: (a, id) =>
+    sheet(a.dataset.name || 'Usuario', '', [{ t: 'Bloquear a ' + (a.dataset.name || 'este usuario'), act: 'block', id, cls: 'red' }]),
+  block: (a, id) => {
+    ov('');
+    if (!S.blocked.includes(id)) S.blocked.push(id);
+    const name = (runtime.inbox.find((x) => x.from === id) || {}).a;
+    S.blockedNames = { ...(S.blockedNames || {}), [id]: name || 'Usuario' };
+    runtime.inbox = runtime.inbox.filter((x) => x.from !== id);
+    S.inbox = S.inbox.filter((x) => x.from !== id);
+    if (!S.deny.includes(id)) S.deny.push(id);
+    if (S.friends.some((f) => f.id === id)) {
+      S.friends = S.friends.filter((f) => f.id !== id);
+      rotate();
+      if (runtime.sb) runtime.sb.from('follows').delete().eq('follower_id', id).eq('runner_id', runtime.myId).then(() => push());
+    }
+    save();
+    toast('Bloqueado: ya no puede escribirte ni ser tu amigo');
+    inbox();
+  },
+  unblock: (a, id) => {
+    S.blocked = S.blocked.filter((x) => x !== id);
+    save();
+    inbox();
+  },
+  msgPref: (a, id) => {
+    S.msgs = id;
+    save();
+    push();
+    inbox();
+  },
   unfriend: (a, id) => {
     S.friends = S.friends.filter((f) => f.id !== id);
     rotate();

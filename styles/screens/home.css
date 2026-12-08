@@ -322,3 +322,16 @@
   color: var(--ink2);
   text-align: center;
 }
+
+/* toques fiables: el botón es siempre el objetivo aunque su contenido se actualice */
+.fc *,
+#hbody .btn * {
+  pointer-events: none;
+}
+#hmap {
+  cursor: pointer;
+  pointer-events: auto;
+}
+#hmap * {
+  pointer-events: none;
+}
