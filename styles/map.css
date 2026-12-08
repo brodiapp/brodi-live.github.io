@@ -1,0 +1,150 @@
+/* Mapa: capas de Leaflet, trazado y marcadores. */
+.pin {
+  display: grid;
+  place-items: center;
+  background: none !important;
+  border: 0 !important;
+}
+.kmp {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow:
+    0 0 0 0.5px var(--sep),
+    0 1px 4px rgba(0, 0, 0, 0.2);
+  font: 700 10px var(--rd);
+  color: var(--ink2);
+}
+.aidp {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--ink2);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+}
+.aidp svg {
+  width: 10px;
+  height: 10px;
+}
+.stp {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--card);
+  border: 5px solid var(--ink);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.3);
+}
+.fnp {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  border: 2px solid var(--ink);
+  background: conic-gradient(var(--ink) 25%, var(--card) 0 50%, var(--ink) 0 75%, var(--card) 0) 0 0/50% 50%;
+}
+.rnp {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--route);
+  color: var(--card);
+  font: 700 10.5px var(--rd);
+  border: 2px solid #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+.rnp.f {
+  background: var(--acc);
+  color: #fff;
+  font-size: 12px;
+  box-shadow:
+    0 0 0 8px color-mix(in srgb, var(--acc) 22%, transparent),
+    0 2px 8px rgba(0, 0, 0, 0.3);
+}
+.rnp.d {
+  opacity: 0.8;
+}
+.ghp {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2.5px dashed var(--ink);
+  opacity: 0.65;
+}
+
+/* MapLibre */
+.maplibregl-map {
+  font: inherit;
+  background: var(--land);
+  outline: none;
+}
+.maplibregl-canvas:focus {
+  outline: none;
+}
+.maplibregl-ctrl-attrib {
+  background: none !important;
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--ink2);
+  padding: 0 8px 3px !important;
+  margin: 0 !important;
+}
+.maplibregl-ctrl-attrib a {
+  color: inherit;
+  text-decoration: none;
+}
+.maplibregl-ctrl-attrib-button {
+  display: none;
+}
+.trk .maplibregl-ctrl-top-left {
+  top: calc(env(safe-area-inset-top) + 116px);
+}
+.maplibregl-ctrl-group {
+  border-radius: 14px !important;
+  overflow: hidden;
+  background: var(--card) !important;
+  box-shadow: var(--shadow) !important;
+  margin: 0 16px 16px 0 !important;
+}
+.maplibregl-ctrl-group button {
+  width: 40px !important;
+  height: 40px !important;
+}
+.maplibregl-ctrl-group button + button {
+  border-top: 0.5px solid var(--sep) !important;
+}
+@media (prefers-color-scheme: dark) {
+  .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+    filter: invert(1);
+  }
+}
+.maplibregl-marker.z1 { z-index: 1; }
+.maplibregl-marker.z2 { z-index: 2; }
+.maplibregl-marker.z3 { z-index: 3; }
+.maplibregl-marker.z4 { z-index: 4; }
+.fixp {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 3px solid var(--card);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--ink) 14%, transparent), 0 1px 4px rgba(0, 0, 0, 0.3);
+  animation: fixpu 2s ease-in-out infinite;
+}
+@keyframes fixpu {
+  50% { box-shadow: 0 0 0 11px color-mix(in srgb, var(--ink) 6%, transparent), 0 1px 4px rgba(0, 0, 0, 0.3); }
+}
+.nomap {
+  background: var(--land);
+}

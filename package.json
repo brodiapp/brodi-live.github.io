@@ -7,7 +7,13 @@
   "scripts": {
     "start": "python3 -m http.server 8766",
     "test": "node --test",
-    "test:e2e": "python3 tests/e2e/flow.py"
+    "test:e2e": "python3 tests/e2e/flow.py",
+    "build": "node tools/build.mjs"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
 }

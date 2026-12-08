@@ -5,10 +5,11 @@ Web: https://brodiapp.github.io
 
 ## Cómo está montado
 
-- **Sin compilación.** Lo que hay en este repositorio es lo que se sirve: `index.html` carga `src/main.js` como módulo ES.
-  Publicar es subir los archivos a la rama `main`; GitHub Pages hace el resto en uno o dos minutos.
+- **Código por módulos, publicación en un archivo.** Se trabaja en `src/` y `styles/`. `npm run build` los empaqueta en
+  `index.html`, que es lo único que sirve GitHub Pages. `index.html` no se edita a mano.
+- **Desarrollo sin compilar.** `app.html` carga los mismos módulos sueltos: se abre con `npm start` y se recarga al guardar.
 - **Servidor:** Supabase (base de datos, sesión anónima, función `strava`). Esquema en `supabase/`.
-- **Mapas:** Leaflet con teselas de CARTO / OpenStreetMap. Copia local en `vendor/`.
+- **Mapas:** MapLibre GL con OpenFreeMap (datos de OpenStreetMap): vectoriales, gratis y sin clave. Copia local en `vendor/`.
 
 ## Carpetas
 
@@ -33,7 +34,8 @@ Detalle en [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 ## Trabajar en local
 
 ```bash
-npm start          # sirve la app en http://localhost:8766
+npm start          # sirve la app en http://localhost:8766 (app.html = módulos sueltos, index.html = empaquetada)
+npm run build      # regenera index.html; hay que hacerlo antes de publicar
 npm test           # tests unitarios y de arquitectura (Node 20 o superior, sin dependencias)
 npm run test:e2e   # prueba de extremo a extremo (necesita Python, Playwright y Chrome; la app servida en :8766)
 ```
