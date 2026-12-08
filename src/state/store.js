@@ -34,6 +34,9 @@ export const S = {
   /** Usuarios bloqueados: no te pueden escribir ni ser tus amigos. */
   blocked: pick('blocked', []),
   blockedNames: pick('blockedNames', {}),
+  /** Avisos push en este dispositivo y corredores de los que quiero avisos. */
+  push: pick('push', false),
+  watch: pick('watch', []),
   follows: pick('follows', []),
   sent: pick('sent', {}),
   hideAfter: pick('hideAfter', true),
@@ -79,6 +82,8 @@ export const save = () =>
     msgs: S.msgs,
     blocked: S.blocked,
     blockedNames: S.blockedNames,
+    push: S.push,
+    watch: S.watch,
     follows: S.follows,
     sent: S.sent,
     hideAfter: S.hideAfter,

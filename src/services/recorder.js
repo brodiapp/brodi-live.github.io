@@ -6,13 +6,14 @@ import { addRun } from '../state/history.js';
 import { INTV, SIM, SIMSTEP } from '../config.js';
 import { ui } from '../ports.js';
 import { clamp } from '../lib/math.js';
-import { fT } from '../lib/format.js';
+import { fK, fT } from '../lib/format.js';
 import { hav, snap } from '../lib/geo.js';
 import { lastP } from '../domain/runner.js';
 import { runtime } from '../state/runtime.js';
 import { S, save } from '../state/store.js';
 import { goalFor, race } from '../state/races.js';
 import { push, resetRun } from './sync.js';
+import { notifyFollowers } from './push.js';
 
 export let watchId = null;
 
@@ -143,7 +144,9 @@ export function begin(mode, r, pos) {
   save();
   wakeOn();
   if (!m.sim) gpsStart();
-  resetRun().then(push);
+  resetRun()
+    .then(push)
+    .then(() => !m.sim && notifyFollowers('start', mode === 'free' ? 'Ha salido a correr' : 'Ha empezado · ' + r.name));
   ui.openRunner('me');
   ui.toast(
     m.sim
@@ -303,7 +306,9 @@ export function finishRun(kind) {
   gpsStop();
   wakeOff();
   save();
-  push();
+  Promise.resolve(push()).then(() => {
+    if (!m.sim) notifyFollowers('finish', (m.dnf ? 'Ha parado · ' : r && r.len ? 'En meta · ' : 'Ha terminado · ') + fK(lastP(m).d, 1) + ' km en ' + fT(lastP(m).t));
+  });
   ui.toast(m.dnf ? 'Carrera parada' : (m.raceId === 'free' ? 'Guardado · ' : 'Meta · ') + fT(lastP(m).t), 4500);
 }
 

@@ -2,13 +2,15 @@
  * Arranque de la interfaz: pestañas, refresco, reloj de un segundo y conexión inicial.
  */
 import { $, $$ } from '../lib/dom.js';
-import { fK, fT } from '../lib/format.js';
+import { fK, fKm, fT } from '../lib/format.js';
 import { checkpoints } from '../domain/course.js';
 import { lastP, nowOf, proj } from '../domain/runner.js';
 import { runtime } from '../state/runtime.js';
 import { S, save } from '../state/store.js';
 import { race } from '../state/races.js';
-import { runners, scene } from '../state/selectors.js';
+import { meNow, runners, scene } from '../state/selectors.js';
+import { hasAid, planFor } from '../state/aid.js';
+import { notifyFollowers } from '../services/push.js';
 import { idKeys } from '../services/keys.js';
 import { gpsStart, gpsStop, running, simStep, wakeOn, watchId } from '../services/recorder.js';
 import { initBackend } from '../services/backend.js';
@@ -83,6 +85,20 @@ function tick() {
     push();
   }
   if (m && !m.done && tk % 5 === 0 && m.pings.length > S.sentSeq) push();
+  /* al pasar por un avituallamiento, aviso a quien me sigue */
+  if (m && !m.done && !m.sim && !m.pre && tk % 5 === 2) {
+    const r = race(m.raceId);
+    if (hasAid(r)) {
+      const p = planFor(meNow(), r),
+        n = p ? p.rows.filter((x) => x.passed && !x.fin).length : 0;
+      if (n > (m.aidN || 0)) {
+        const x = p.rows[n - 1];
+        m.aidN = n;
+        save();
+        notifyFollowers('aid', 'Pasa por ' + x.name + ' · km ' + fKm(x.d));
+      }
+    }
+  }
   if (!running() && watchId != null) gpsStop();
   for (const key in S.alerts) {
     if (fired[key]) continue;

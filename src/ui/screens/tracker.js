@@ -153,7 +153,7 @@ function cardHTML(rn, r) {
   else
   {
     const can = rn.msgs !== 'none' && (rn.msgs !== 'friends' || rn.friend);
-    h += `<div class="acts">${r.len && !rn.done ? ab('alertNext', I.bell, 'Avísame', '', rn.id) : ''}${
+    h += `<div class="acts">${!rn.done && runtime.remote[rn.id] ? ab('watch', S.watch.includes(rn.id) ? I.bellOn : I.bell, 'Avisos', S.watch.includes(rn.id) ? 'mine' : '', rn.id) : ''}${
       can
         ? ab('cheer', I.cheer + (ch.n ? `<em class="num">${ch.n}</em>` : ''), rn.done ? 'Felicitar' : 'Ánimo', 'pri' + (ch.mine ? ' mine' : ''), rn.id) + ab('msg', I.bubble, 'Mensaje', '', rn.id) + ab('voice', I.mic, 'Voz', '', rn.id)
         : `<span class="nomsg">${rn.msgs === 'none' ? 'No recibe mensajes' : 'Solo recibe mensajes de amigos'}</span>`

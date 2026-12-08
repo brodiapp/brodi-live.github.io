@@ -15,6 +15,7 @@ import { begin, canClaim, discardRun, finishRun, getPos, pauseRun, resumeRun } f
 import { loadEntry, push, resetRun } from '../services/sync.js';
 import { removeRun } from '../state/history.js';
 import { accept, askAccess, cheerEntry } from '../services/social.js';
+import { disablePush, enablePush, pushSupport, watch } from '../services/push.js';
 import { unlockAudio } from '../services/voice.js';
 import { addRace } from '../services/catalog.js';
 import { connectStrava, stravaRuns } from '../services/strava.js';
@@ -27,6 +28,7 @@ import { carList, chooseRace, pickRace, stravaRoutes } from './screens/races.js'
 import { renderPer } from './screens/profile.js';
 import { closeTrk, openCourse, openRunner, renderTrk, setMode, upcoming } from './screens/tracker.js';
 import { aidSheet } from './screens/aid.js';
+import { I } from './components/icons.js';
 import { goalSheet, parseTime, shareSheet, startSheet } from './sheets.js';
 import { countdown, quickStart, startRun } from './flows/start.js';
 import {
@@ -340,6 +342,39 @@ export const ACT = {
     refresh();
   },
   aidInfo: (a, id) => aidSheet(S.trk.rid ? byId(S.trk.rid) : null, race(S.trk.raceId), id),
+  pushToggle: async () => {
+    if (S.push) {
+      await disablePush();
+      return renderPer();
+    }
+    const s = pushSupport();
+    if (s === 'home')
+      return sheet('Avisos en iPhone', '', [
+        { t: '1 · Toca Compartir', act: 'ovx', ic: I.share },
+        { t: '2 · Añadir a pantalla de inicio', act: 'ovx', ic: I.up },
+        { t: '3 · Abre Brodi desde el icono', act: 'ovx', ic: I.run },
+      ]);
+    if (s === 'no') return toast('Este navegador no admite avisos');
+    try {
+      const ok = await enablePush();
+      toast(ok === 'denied' ? 'Permiso denegado en el navegador' : 'Avisos activados');
+    } catch (e) {
+      toast('No se pudieron activar');
+    }
+    renderPer();
+  },
+  watch: async (a, id) => {
+    const on = !S.watch.includes(id);
+    if (on && !S.push) {
+      const s = pushSupport();
+      if (s !== 'yes') return ACT.pushToggle();
+      const ok = await enablePush().catch(() => false);
+      if (ok !== true) return toast('Activa los avisos en Perfil');
+    }
+    await watch(id, on);
+    toast(on ? 'Avisos activados' : 'Avisos desactivados');
+    refresh(true);
+  },
   feedCheer: async (a, id) => {
     a.classList.add('sent', 'mine');
     const n = a.querySelector('.num');
