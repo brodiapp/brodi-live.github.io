@@ -23,8 +23,8 @@ const THEME = {
     route: '#2E2E2B', routeCase: '#FFFFFF', acc: '#D97757', fix: '#141413', bld3: '#E3DFD4',
   },
   dark: {
-    bg: '#22211F', water: '#191D1F', park: '#262A23', res: '#252422', bld: '#2B2A27', road: '#3A3935',
-    minor: '#2F2E2B', casing: '#2A2927', label: '#8C8A83', halo: '#1F1E1D',
+    bg: '#22211F', water: '#191D1F', park: '#262A23', res: '#252422', bld: '#2B2A27', road: '#4A4944',
+    minor: '#3A3935', casing: '#2A2927', label: '#8C8A83', halo: '#1F1E1D',
     route: '#C9C7BE', routeCase: '#1F1E1D', acc: '#D97757', fix: '#F5F4EE', bld3: '#34332F',
   },
 };
