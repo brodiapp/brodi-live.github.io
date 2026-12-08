@@ -10,6 +10,7 @@ import { S, myShort, save } from '../../state/store.js';
 import { runtime } from '../../state/runtime.js';
 import { sendMessage } from '../../services/social.js';
 import { replay } from '../../services/inbox.js';
+import { restoreAudio } from '../../services/sync.js';
 import { onVoice, playing } from '../../services/voice.js';
 import { MAX_REC, canRecord, micError, startRecording, unlockAudio } from '../../services/voice.js';
 import { I } from '../components/icons.js';
@@ -219,6 +220,9 @@ export function banner(x) {
 }
 
 export function inbox() {
+  /* tras recargar, los audios se vuelven a bajar del servidor */
+  if (runtime.inbox.some((x) => !x.au && !x.noau && x.k !== 'cheer'))
+    restoreAudio().then((n) => n && document.querySelector('#ov .lsheet[data-k="inbox"]') && inbox());
   S.unread = 0;
   save();
   const L = runtime.inbox;
@@ -228,14 +232,21 @@ export function inbox() {
     (L.length
       ? `<div class="grp gap">${L.map(
           (x) =>
-            `<div class="row msg${playing() === x.id ? ' on' : ''}"><button class="mm" data-act="replay" data-id="${esc(x.id)}">${av(x.a, '', false, x.avatar)}<div class="tx"><b>${esc(x.a)}</b><i>${x.k === 'voice' ? I.mic : x.k === 'cheer' ? I.heart : ''}${esc(what(x))}</i></div><span class="rt num">${fC(x.at)}</span>${x.au || x.k !== 'voice' ? `<span class="ib pl">${I.play}<i class="eq"><b></b><b></b><b></b></i></span>` : ''}</button>${x.from ? `<button class="ib more" data-act="msgMore" data-id="${esc(x.from)}" data-name="${esc(x.a)}" aria-label="Opciones">···</button>` : ''}</div>`,
+            `<div class="row msg${playing() === x.id ? ' on' : ''}"><button class="mm" data-act="replay" data-id="${esc(x.id)}">${av(x.a, '', false, x.avatar)}<div class="tx"><b>${esc(x.a)}</b><i>${x.k === 'voice' ? I.mic : x.k === 'cheer' ? I.heart : ''}${esc(what(x))}</i></div><span class="rt num">${fC(x.at)}</span><span class="ib pl">${I.play}<i class="eq"><b></b><b></b><b></b></i></span></button>${x.from ? `<button class="ib more" data-act="msgMore" data-id="${esc(x.from)}" data-name="${esc(x.a)}" aria-label="Opciones">···</button>` : ''}</div>`,
         ).join('')}</div>`
       : `<div class="grp gap"><div class="empty"><b>Aún no hay mensajes</b></div></div>`) +
       msgPrefs(),
   );
 }
 
-export const replayMsg = (id) => replay(id);
+export async function replayMsg(id) {
+  const x = runtime.inbox.find((m) => m.id === id);
+  if (x && !x.au && !x.noau && x.k !== 'cheer') {
+    for (const b of document.querySelectorAll('.row.msg [data-act=replay]')) if (b.dataset.id === id) b.parentElement.classList.add('on');
+    await restoreAudio();
+  }
+  replay(id);
+}
 
 /** Quién puede escribirte y a quién has bloqueado. */
 export function msgPrefs() {

@@ -452,3 +452,38 @@ export async function sync() {
   ui.refresh(true);
 }
 
+
+/**
+ * El audio de los mensajes no se guarda en el móvil (ocupa mucho): tras recargar, se vuelve a bajar
+ * del servidor, descifrado, para los mensajes que lo han perdido.
+ */
+export async function restoreAudio() {
+  if (!runtime.sb) return 0;
+  let n = 0;
+  for (const x of runtime.inbox) {
+    if (x.au || x.noau || (x.k !== 'voice' && x.k !== 'text') || !x.from) continue;
+    try {
+      const { data } = await runtime.sb
+        .from('cheers')
+        .select('box,created_at')
+        .eq('from_id', x.from)
+        .gte('created_at', new Date(x.at).toISOString())
+        .lt('created_at', new Date(x.at + 1).toISOString())
+        .limit(1);
+      const p = (await profiles([x.from]))[x.from];
+      if (!data || !data[0] || !p || !p.pubkey) {
+        x.noau = true;
+        continue;
+      }
+      const o = JSON.parse(await unseal(await shared(p.pubkey), data[0].box));
+      if (o.au) {
+        x.au = o.au;
+        x.mt = o.mt || x.mt;
+        n++;
+      } else x.noau = true;
+    } catch (e) {
+      x.noau = true;
+    }
+  }
+  return n;
+}

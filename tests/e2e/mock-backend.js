@@ -2,7 +2,7 @@ window.__mockSB=(ns)=>{const K='__mockdb',load=()=>JSON.parse(localStorage.getIt
  const uid=()=>([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
  let me=localStorage.getItem('__uid'+ns);const PK={profiles:['id'],entries:['id'],pings:['entry_id','seq'],follows:['follower_id','runner_id'],cheers:['id'],races:['id']};
  class Q{constructor(t){this.t=t;this.f=[];this.op='select'}
-  select(){if(this.op!=='select')this.ret=true;return this}eq(k,v){this.f.push(r=>r[k]===v);return this}in(k,vs){this.f.push(r=>vs.includes(r[k]));return this}gt(k,v){this.f.push(r=>r[k]>v);return this}
+  select(){if(this.op!=='select')this.ret=true;return this}eq(k,v){this.f.push(r=>r[k]===v);return this}in(k,vs){this.f.push(r=>vs.includes(r[k]));return this}gt(k,v){this.f.push(r=>r[k]>v);return this}gte(k,v){this.f.push(r=>r[k]>=v);return this}lt(k,v){this.f.push(r=>r[k]<v);return this}
   ilike(k,p){const re=new RegExp('^'+p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/%/g,'.*')+'$','i');this.f.push(r=>re.test(r[k]||''));return this}
   order(k,o){this.ord=[k,o&&o.ascending===false];return this}limit(n){this.lim=n;return this}single(){this.one=true;return this}maybeSingle(){this.one=true;return this}
   upsert(rows,o={}){this.op='upsert';this.rows=[].concat(rows);this.o=o;return this}insert(rows){this.op='insert';this.rows=[].concat(rows);return this}update(v){this.op='update';this.v=v;return this}delete(){this.op='delete';return this}
