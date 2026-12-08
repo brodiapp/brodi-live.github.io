@@ -5,10 +5,7 @@
 #   OPENAI_API_KEY         (opcional, alternativa a Google)
 name: supabase
 on:
-  push:
-    branches: [main]
-    paths: ['supabase/**', '.github/workflows/supabase.yml']
-  workflow_dispatch:
+  workflow_dispatch: # se lanza a mano cuando estén los secretos
 jobs:
   deploy:
     runs-on: ubuntu-latest

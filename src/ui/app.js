@@ -12,7 +12,7 @@ import { meNow, runners, scene } from '../state/selectors.js';
 import { hasAid, planFor } from '../state/aid.js';
 import { notifyFollowers } from '../services/push.js';
 import { idKeys } from '../services/keys.js';
-import { gpsStart, gpsStop, running, simStep, wakeOn, watchId } from '../services/recorder.js';
+import { finishRun, gpsStart, gpsStop, running, simStep, wakeOn, watchId } from '../services/recorder.js';
 import { initBackend } from '../services/backend.js';
 import { push, sync } from '../services/sync.js';
 import { notify } from '../services/inbox.js';
@@ -165,6 +165,14 @@ export function boot() {
   setInterval(() => {
     if (document.visibilityState === 'visible') sync();
   }, 5000);
+  /* vuelta de la app nativa: suma lo que corrió con la pantalla bloqueada */
+  window.addEventListener('brodi-native-resume', () => {
+    const m = S.me,
+      r = m && race(m.raceId);
+    if (m && !m.done && r && r.len && m.pings[m.pings.length - 1].d >= r.len - 25) finishRun('meta');
+    push();
+    refresh();
+  });
   /* ánimos de las actividades a la vista (en vivo, feed y las tuyas); repinta solo si cambian */
   let chSig = '';
   const cheerTick = async () => {

@@ -14,6 +14,7 @@ import { race } from '../state/races.js';
 import { codeHash, codeKey, idKeys, shared } from './keys.js';
 import { profiles } from './backend.js';
 import { ensureRace } from './catalog.js';
+import { nativeState } from './native.js';
 
 let syncing = false;
 
@@ -127,6 +128,7 @@ export async function push() {
         else if (S.me === m) S.sentSeq = Math.min(n, rows[0].seq + i + 500);
       }
     }
+    nativeState(data && data.id);
     runtime.online = true;
     save();
   } catch (e) {

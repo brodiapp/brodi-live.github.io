@@ -1,0 +1,52 @@
+name: Brodi
+options:
+  bundleIdPrefix: io.github.brodiapp
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+targets:
+  Brodi:
+    type: application
+    platform: iOS
+    sources: [Brodi]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.brodiapp.brodi
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+    info:
+      path: Brodi/Info.plist
+      properties:
+        CFBundleDisplayName: Brodi
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [location]
+        NSLocationWhenInUseUsageDescription: Para registrar tu carrera y que quien te sigue vea por dónde vas.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Para seguir registrando tu carrera con la pantalla bloqueada.
+        NSMicrophoneUsageDescription: Para grabar notas de voz de ánimo.
+  BrodiTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [BrodiTests]
+    dependencies:
+      - target: Brodi
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        BUNDLE_LOADER: $(TEST_HOST)
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Brodi.app/Brodi
+schemes:
+  Brodi:
+    build:
+      targets:
+        Brodi: all
+        BrodiTests: [test]
+    test:
+      targets: [BrodiTests]

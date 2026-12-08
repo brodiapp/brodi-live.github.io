@@ -1,0 +1,22 @@
+# App de iPhone: compila y pasa los tests en cada cambio de ios/. (Subida a TestFlight: pendiente de la cuenta de Apple.)
+name: ios
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Proyecto
+        run: brew install xcodegen && cd ios && xcodegen generate
+      - name: Compilar y probar
+        run: |
+          cd ios
+          SIM=$(xcrun simctl list devices available | grep -m1 -o 'iPhone [^(]*' | sed 's/ *$//')
+          echo "Simulador: $SIM"
+          xcodebuild -project Brodi.xcodeproj -scheme Brodi -destination "platform=iOS Simulator,name=$SIM" \
+            CODE_SIGNING_ALLOWED=NO test | tail -60
+          exit ${PIPESTATUS[0]}

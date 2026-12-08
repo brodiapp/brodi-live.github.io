@@ -14,12 +14,14 @@ import { S, save } from '../state/store.js';
 import { goalFor, race } from '../state/races.js';
 import { push, resetRun } from './sync.js';
 import { notifyFollowers } from './push.js';
+import { isNative, nativeGps, nativePos } from './native.js';
 
 export let watchId = null;
 
 let wake = null;
 
 export function getPos(ms = 9000) {
+  if (isNative()) return nativePos(ms);
   return new Promise((res) => {
     if (!navigator.geolocation) return res(null);
     let done = false;
@@ -51,7 +53,13 @@ export function getPos(ms = 9000) {
 }
 
 export function gpsStart() {
-  if (!navigator.geolocation || watchId != null) return;
+  if (watchId != null) return;
+  if (isNative()) {
+    watchId = 'native';
+    nativeGps(true, onFix);
+    return;
+  }
+  if (!navigator.geolocation) return;
   try {
     watchId = navigator.geolocation.watchPosition(
       (p) =>
@@ -70,6 +78,11 @@ export function gpsStart() {
 }
 
 export function gpsStop() {
+  if (watchId === 'native') {
+    nativeGps(false);
+    watchId = null;
+    return;
+  }
   if (watchId != null) {
     try {
       navigator.geolocation.clearWatch(watchId);
