@@ -81,3 +81,16 @@ export function scene(raceId, rid) {
   if (f && !l.some((x) => x.id === f.id)) l.push(f);
   return l;
 }
+
+/** Id en el servidor de la actividad de un corredor (en vivo, tuya o de tu historial). */
+export function eidOf(rn) {
+  if (!rn) return null;
+  if (rn.entry) return rn.entry;
+  const key = (raceId, run) => (raceId === 'free' ? 'free:' + run : raceId);
+  if (rn.me && S.me) return S.entries[key(S.me.raceId, S.me.run)] || null;
+  if (rn.hist) return S.entries[key(rn.raceId, String(rn.id).slice(2))] || null;
+  return null;
+}
+
+/** Ánimos de una actividad: { n, mine }. */
+export const cheersOf = (rn) => runtime.cheers[eidOf(rn)] || { n: 0, mine: false };

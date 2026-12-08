@@ -17,7 +17,8 @@ import { I } from '../components/icons.js';
 import { lsheet, ov, toast } from '../components/overlay.js';
 import { av } from '../components/widgets.js';
 
-const CHEERS = ['¡Vamos!', '¡Qué bien vas!', 'Mantén el ritmo', '¡A por ello!', 'Estoy contigo'];
+export const CHEER_LINES = ['¡Vamos!', '¡Qué bien vas!', 'Mantén el ritmo', '¡A por ello!', 'Estoy contigo'];
+const CHEERS = CHEER_LINES;
 const SUGGEST = ['¡Vamos!', 'Vas genial', 'Te espero en meta', 'Bebe agua', 'Último empujón', 'Disfruta'];
 const MAXLEN = 140;
 const first = (n) => String(n || '').split(' ')[0];
@@ -27,9 +28,9 @@ const first = (n) => String(n || '').split(' ')[0];
 /** Un toque: manda un ánimo. */
 export function cheer(id) {
   unlockAudio();
-  const rn = runtime.remote[id];
-  if (!rn) return;
-  sendMessage(id, { k: 'cheer', m: CHEERS[Math.floor(Math.random() * CHEERS.length)] });
+  const rn = runtime.remote[id] || runtime.archive[id];
+  if (!rn) return Promise.resolve(false);
+  return sendMessage(id, { k: 'cheer', m: CHEERS[Math.floor(Math.random() * CHEERS.length)] });
 }
 
 /** Hoja para escribir un mensaje. */
@@ -232,7 +233,7 @@ export function inbox() {
     (L.length
       ? `<div class="grp gap">${L.map(
           (x) =>
-            `<div class="row msg${playing() === x.id ? ' on' : ''}"><button class="mm" data-act="replay" data-id="${esc(x.id)}">${av(x.a, '', false, x.avatar)}<div class="tx"><b>${esc(x.a)}</b><i>${x.k === 'voice' ? I.mic : x.k === 'cheer' ? I.heart : ''}${esc(what(x))}</i></div><span class="rt num">${fC(x.at)}</span><span class="ib pl">${I.play}<i class="eq"><b></b><b></b><b></b></i></span></button><button class="ib more" data-act="msgMore" data-id="${esc(x.id)}" aria-label="Opciones">···</button></div>`,
+            `<div class="row msg${playing() === x.id ? ' on' : ''}"><button class="mm" data-act="replay" data-id="${esc(x.id)}">${av(x.a, '', false, x.avatar)}<div class="tx"><b>${esc(x.a)}</b><i>${x.k === 'voice' ? I.mic : x.k === 'cheer' ? I.cheer : ''}${esc(what(x))}</i></div><span class="rt num">${fC(x.at)}</span><span class="ib pl">${I.play}<i class="eq"><b></b><b></b><b></b></i></span></button><button class="ib more" data-act="msgMore" data-id="${esc(x.id)}" aria-label="Opciones">···</button></div>`,
         ).join('')}</div>`
       : `<div class="grp gap"><div class="empty"><b>Aún no hay mensajes</b></div></div>`) +
       msgPrefs(),

@@ -10,7 +10,7 @@ import { S, myName, myShort } from '../../state/store.js';
 import { runtime } from '../../state/runtime.js';
 import { FREE, goalFor, race } from '../../state/races.js';
 import { history } from '../../state/history.js';
-import { meNow, runners } from '../../state/selectors.js';
+import { eidOf, meNow, runners } from '../../state/selectors.js';
 import { pendingReqs } from '../../services/social.js';
 import { DESK } from '../env.js';
 import { I } from '../components/icons.js';
@@ -71,6 +71,8 @@ function feedItems() {
       t: h.raceId === 'free' ? h.mv || h.t : h.t,
       dnf: h.dnf,
       pts: h.pings.filter((p) => p.la != null).map((p) => [p.la, p.lo]),
+      eid: eidOf({ hist: true, id: 'h:' + h.run, raceId: h.raceId }),
+      mine: true,
     })),
     theirs = runtime.feed
       .filter((f) => f.sum)
@@ -87,6 +89,8 @@ function feedItems() {
         t: f.free ? f.sum.mv || f.sum.t : f.sum.t,
         dnf: f.sum.dnf,
         pts: f.sum.tr ? decPoly(f.sum.tr) : [],
+        eid: f.eid,
+        pk: f.pk,
       }));
   return [...mine, ...theirs].sort((a, b) => b.at - a.at).slice(0, 20);
 }
@@ -94,12 +98,21 @@ function feedItems() {
 function feedCard(x) {
   const r = x.raceId === 'free' ? null : race(x.raceId),
     map = x.pts.length > 1 ? trackSVG(x.pts, 320, 150) : r && r.pts ? `<span class="crs">${thumbSVG(r)}</span>` : '';
-  return `<button class="fd" data-act="${x.act}" data-id="${esc(x.id)}"${x.rid ? ` data-rid="${esc(x.rid)}"` : ''}>
+  const c = runtime.cheers[x.eid] || { n: 0, mine: false };
+  return `<div class="fdw"><button class="fd" data-act="${x.act}" data-id="${esc(x.id)}"${x.rid ? ` data-rid="${esc(x.rid)}"` : ''}>
     <div class="fdh">${av(x.name, '', false, x.avatar)}<div class="tx"><b>${esc(x.name)}</b><i>${esc(fWhen(x.at))}</i></div></div>
     <div class="fdt">${esc(r ? r.name : 'Salida a correr')}${x.dnf && r ? ' · parada antes de meta' : ''}</div>
     <div class="fds"><div><i>Distancia</i><b class="num">${fK(x.d, 2)} km</b></div><div><i>${r ? 'Tiempo' : 'En movimiento'}</i><b class="num">${fT(x.t)}</b></div><div><i>Ritmo</i><b class="num">${x.d > 50 ? fP(x.t / x.d) : '–:––'} /km</b></div></div>
     ${map ? `<div class="fdm">${map}</div>` : ''}
-  </button>`;
+  </button>${
+    x.mine
+      ? c.n
+        ? `<div class="fdf"><span class="chs num">${I.cheer}${c.n}</span></div>`
+        : ''
+      : x.eid && x.pk
+        ? `<div class="fdf"><button class="chb${c.mine ? ' mine' : ''}" data-act="feedCheer" data-id="${esc(x.eid)}" data-pk="${esc(x.pk)}" aria-label="Dar ánimos">${I.cheer}<span class="num">${c.n || ''}</span></button></div>`
+        : ''
+  }</div>`;
 }
 
 export function renderHoy() {

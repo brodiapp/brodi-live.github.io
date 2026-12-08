@@ -103,8 +103,8 @@ export async function sendMessage(id, msg) {
       }
     }
     const box = await seal(await shared(d.pk), JSON.stringify(o));
-    const { error } = await runtime.sb.from('cheers').insert({ from_id: runtime.myId, entry_id: d.entry, box });
-    if (error) throw error;
+    await insertCheer(d.entry, box, msg.k);
+    if (msg.k === 'cheer') bump(d.entry);
     ui.toast(msg.k === 'voice' ? 'Nota de voz enviada' : msg.k === 'text' ? 'Mensaje enviado' : 'Ánimo enviado');
     return true;
   } catch (e) {
@@ -112,4 +112,46 @@ export async function sendMessage(id, msg) {
     ui.toast('No se pudo enviar');
     return false;
   }
+}
+
+/* El tipo ('cheer' o 'msg') va en claro para poder contar ánimos; si el servidor aún no tiene la columna, sin él. */
+async function insertCheer(entry, box, k) {
+  const row = { from_id: runtime.myId, entry_id: entry, box };
+  let { error } = await runtime.sb.from('cheers').insert({ ...row, k: k === 'cheer' ? 'cheer' : 'msg' });
+  if (error && /column|k\b|schema/i.test(error.message || '')) ({ error } = await runtime.sb.from('cheers').insert(row));
+  if (error) throw error;
+}
+
+function bump(eid) {
+  const c = runtime.cheers[eid] || { n: 0, mine: false };
+  runtime.cheers[eid] = { n: c.n + 1, mine: true };
+}
+
+/** Ánimo a una actividad del feed (terminada o en curso), sin abrirla. */
+export async function cheerEntry(eid, pk, m) {
+  if (!runtime.sb || !pk) return false;
+  try {
+    const a = myShort() === 'Tú' ? '' : myShort();
+    const box = await seal(await shared(pk), JSON.stringify({ k: 'cheer', m, a }));
+    await insertCheer(eid, box, 'cheer');
+    bump(eid);
+    return true;
+  } catch (e) {
+    console.warn('ánimo', e);
+    return false;
+  }
+}
+
+/** Cuántos ánimos tiene cada actividad y si ya has animado tú. */
+export async function loadCheers(eids) {
+  const ids = [...new Set(eids.filter(Boolean))];
+  if (!runtime.sb || !ids.length) return;
+  try {
+    const { data, error } = await runtime.sb.rpc('cheer_counts', { eids: ids });
+    if (error) return;
+    for (const id of ids) if (!runtime.cheers[id] || !runtime.cheers[id].mine) runtime.cheers[id] = { n: 0, mine: false };
+    for (const x of data || []) runtime.cheers[x.entry_id] = { n: Number(x.n) || 0, mine: !!x.mine };
+    const { data: t } = await runtime.sb.rpc('my_cheers');
+    if (t != null) runtime.myCheers = Number(t) || 0;
+  } catch (e) {}
 }

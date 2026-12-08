@@ -26,4 +26,8 @@ export const runtime = {
   inbox: [],
   /** La voz por IA del servidor no está disponible: se usa la del dispositivo. */
   ttsOff: false,
+  /** Ánimos por actividad (id de entrada): { n, mine }. */
+  cheers: {},
+  /** Ánimos recibidos en total (todas tus actividades). */
+  myCheers: 0,
 };

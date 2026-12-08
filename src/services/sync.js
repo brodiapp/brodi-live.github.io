@@ -233,6 +233,7 @@ async function feedOf(list, pr, metas, myF) {
       rid: e.runner_id,
       name: p.display_name || 'Corredor',
       avatar: p.avatar_url || null,
+      pk: p.pubkey || null,
       raceId: free ? 'free' : e.race_id,
       free,
       live: e.state === 'run',

@@ -4,6 +4,7 @@
 import { NS } from '../../config.js';
 import { $, esc } from '../../lib/dom.js';
 import { runtime } from '../../state/runtime.js';
+import { eidOf } from '../../state/selectors.js';
 import { S, myName, save } from '../../state/store.js';
 import { push } from '../../services/sync.js';
 import { I } from '../components/icons.js';
@@ -29,15 +30,16 @@ export function renderPer() {
   $('#per').innerHTML =
     lt('Perfil', '') +
     `<div class="pf">${av(myName(), 'lg', false, S.strava && S.strava.avatar)}<div class="pn">${esc(s || S.nick ? myName() : 'Tu perfil')}</div><div class="ps">${esc(s ? [s.city, s.country].filter(Boolean).join(', ') || 'Strava conectado' : 'Así te ve quien te sigue')}</div></div>
-  <div class="tots"><div><small>Esta semana</small><b class="num">${fK(w.d, 1)} km</b><i>${w.n} ${w.n === 1 ? 'salida' : 'salidas'} · ${fT(w.t)}</i></div><div><small>Este mes</small><b class="num">${fK(m.d, 1)} km</b><i>${m.n} ${m.n === 1 ? 'salida' : 'salidas'} · ${fT(m.t)}</i></div></div>
+  <div class="tots"><div><small>Esta semana</small><b class="num">${fK(w.d, 1)} km</b><i>${w.n} ${w.n === 1 ? 'salida' : 'salidas'} · ${fT(w.t)}</i></div><div><small>Este mes</small><b class="num">${fK(m.d, 1)} km</b><i>${m.n} ${m.n === 1 ? 'salida' : 'salidas'} · ${fT(m.t)}</i></div><div><small>Ánimos</small><b class="num">${I.cheer}${runtime.myCheers || 0}</b><i>recibidos</i></div></div>
   <div class="sec"><h2>Tus actividades</h2><span>${H.length || ''}</span></div>
   ${
     H.length
       ? `<div class="grp">${H.map((h) => {
           const r = h.raceId === 'free' ? null : race(h.raceId),
             pts = h.pings.filter((p) => p.la != null).map((p) => [p.la, p.lo]),
-            t = r ? h.t : h.mv || h.t;
-          return `<button class="row act-row" data-act="open" data-id="h:${esc(h.run)}"><span class="thumb">${pts.length > 1 ? trackSVG(pts, 48, 48) : r && r.pts ? thumbSVG(r) : I.run}</span><div class="tx"><b>${esc(r ? r.name : 'Salida a correr')}</b><i class="num">${esc(fWhen(h.end))} · ${fK(h.d, 2)} km · ${fT(t)} · ${h.d > 50 ? fP(t / h.d) : '–:––'} /km</i></div>${I.chev}</button>`;
+            t = r ? h.t : h.mv || h.t,
+            c = runtime.cheers[eidOf({ hist: true, id: 'h:' + h.run, raceId: h.raceId })] || { n: 0 };
+          return `<button class="row act-row" data-act="open" data-id="h:${esc(h.run)}"><span class="thumb">${pts.length > 1 ? trackSVG(pts, 48, 48) : r && r.pts ? thumbSVG(r) : I.run}</span><div class="tx"><b>${esc(r ? r.name : 'Salida a correr')}</b><i class="num">${esc(fWhen(h.end))} · ${fK(h.d, 2)} km · ${fT(t)} · ${h.d > 50 ? fP(t / h.d) : '–:––'} /km</i></div>${c.n ? `<span class="chs num">${I.cheer}${c.n}</span>` : ''}${I.chev}</button>`;
         }).join('')}</div>`
       : `<div class="grp"><div class="empty"><b>Aún no hay actividades</b></div></div>`
   }

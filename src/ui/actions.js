@@ -14,7 +14,7 @@ import { rotate } from '../services/keys.js';
 import { begin, canClaim, discardRun, finishRun, getPos, pauseRun, resumeRun } from '../services/recorder.js';
 import { loadEntry, push, resetRun } from '../services/sync.js';
 import { removeRun } from '../state/history.js';
-import { accept, askAccess } from '../services/social.js';
+import { accept, askAccess, cheerEntry } from '../services/social.js';
 import { unlockAudio } from '../services/voice.js';
 import { addRace } from '../services/catalog.js';
 import { connectStrava, stravaRuns } from '../services/strava.js';
@@ -29,6 +29,7 @@ import { closeTrk, openCourse, openRunner, renderTrk, setMode, upcoming } from '
 import { goalSheet, parseTime, shareSheet, startSheet } from './sheets.js';
 import { countdown, quickStart, startRun } from './flows/start.js';
 import {
+  CHEER_LINES,
   cheer,
   composeText,
   composeVoice,
@@ -269,7 +270,7 @@ export const ACT = {
   cheer: (a, id) => {
     a.classList.add('sent');
     setTimeout(() => a.classList.remove('sent'), 900);
-    cheer(id);
+    cheer(id).then(() => refresh(true));
   },
   msg: (a, id) => composeText(id),
   sugText: (a, id) => suggest(id),
@@ -336,6 +337,13 @@ export const ACT = {
     removeRun(String(id).slice(2));
     closeTrk();
     refresh();
+  },
+  feedCheer: async (a, id) => {
+    a.classList.add('sent', 'mine');
+    const n = a.querySelector('.num');
+    if (n) n.textContent = ((runtime.cheers[id] || {}).n || 0) + 1;
+    setTimeout(() => a.classList.remove('sent'), 900);
+    if (!(await cheerEntry(id, a.dataset.pk, CHEER_LINES[Math.floor(Math.random() * CHEER_LINES.length)]))) toast('No se pudo enviar');
   },
   openFeed: async (a, id) => {
     if (runtime.remote[a.dataset.rid] && runtime.remote[a.dataset.rid].entry === id) return openRunner(a.dataset.rid);

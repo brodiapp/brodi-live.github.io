@@ -14,7 +14,7 @@ import { gpsStart, gpsStop, running, simStep, wakeOn, watchId } from '../service
 import { initBackend } from '../services/backend.js';
 import { push, sync } from '../services/sync.js';
 import { notify } from '../services/inbox.js';
-import { followCode } from '../services/social.js';
+import { followCode, loadCheers } from '../services/social.js';
 import { refreshCatalog } from '../services/catalog.js';
 import { claimLoop, refreshStravaProfile, stravaReturn } from '../services/strava.js';
 import { DESK } from './env.js';
@@ -149,6 +149,27 @@ export function boot() {
   setInterval(() => {
     if (document.visibilityState === 'visible') sync();
   }, 5000);
+  /* ánimos de las actividades a la vista (en vivo, feed y las tuyas); repinta solo si cambian */
+  let chSig = '';
+  const cheerTick = async () => {
+    if (document.visibilityState !== 'visible') return;
+    await loadCheers([
+      ...Object.values(runtime.remote).map((d) => d.entry),
+      ...runtime.feed.map((f) => f.eid),
+      ...Object.values(S.entries || {}),
+      ...Object.values(runtime.archive).map((d) => d.entry),
+    ]);
+    const sig = JSON.stringify(runtime.cheers) + runtime.myCheers;
+    if (sig === chSig) return;
+    chSig = sig;
+    if (trkOpen()) {
+      S.trk.sig = '';
+      renderTrk();
+    } else if (S.tab === 'hoy') renderHoy();
+    else if (S.tab === 'per') renderPer();
+  };
+  setTimeout(cheerTick, 3000);
+  setInterval(cheerTick, 15000);
   /* si hay versión nueva publicada, recarga sola. También durante una salida: queda guardada y el GPS
      se retoma al cargar. Nunca con una hoja abierta (escribiendo o grabando). */
   const build = (document.querySelector('meta[name=brodi-build]') || {}).content;

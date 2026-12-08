@@ -51,14 +51,21 @@ button {
   position: absolute;
   inset: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
   padding: calc(env(safe-area-inset-top) + 8px) 0 140px;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.2s;
+  transition:
+    opacity 0.2s,
+    visibility 0s 0.2s;
 }
+/* iPhone: una pantalla oculta con solo opacity 0 puede quedarse con el scroll; visibility la saca del todo */
 .scr.on {
   opacity: 1;
+  visibility: visible;
+  transition: opacity 0.2s;
   pointer-events: auto;
 }
 .nb {

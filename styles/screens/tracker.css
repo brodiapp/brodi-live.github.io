@@ -526,3 +526,24 @@
   font-size: 14px;
   color: var(--ink2);
 }
+
+/* ánimos recibidos (tuya) */
+.chc {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 8px;
+  font: 600 15px var(--rd);
+  color: var(--ink2);
+}
+.chc svg,
+.chs svg,
+.chb svg {
+  width: 20px;
+  height: 20px;
+}
+/* el contador sobre el botón de ánimo: neutro, no compite con el naranja */
+.ab.pri em {
+  background: var(--ink);
+  color: var(--bg);
+}

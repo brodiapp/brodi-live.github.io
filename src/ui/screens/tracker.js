@@ -25,7 +25,7 @@ import { laps } from '../../domain/laps.js';
 import { S, myName } from '../../state/store.js';
 import { runtime } from '../../state/runtime.js';
 import { FREE, goalFor, race } from '../../state/races.js';
-import { byId, runners, scene } from '../../state/selectors.js';
+import { byId, cheersOf, runners, scene } from '../../state/selectors.js';
 import { running } from '../../services/recorder.js';
 import { DESK } from '../env.js';
 import { I } from '../components/icons.js';
@@ -117,7 +117,8 @@ function cardHTML(rn, r) {
     vp = vsPlan(rn, r),
     now = nowOf(rn),
     pct = r.len ? clamp((l.d / r.len) * 100, 0, 100) : 0;
-  let h = `<div class="who">${av(rn.name, '', true, rn.avatar)}<div class="tx"><b>${esc(rn.me ? myName() : rn.name)}${rn.me ? visTag(S.vis) : ''}</b><i>${esc(statusOf(rn))}</i></div>${pillOf(rn)}</div>`;
+  const ch = cheersOf(rn);
+  let h = `<div class="who">${av(rn.name, '', true, rn.avatar)}<div class="tx"><b>${esc(rn.me ? myName() : rn.name)}${rn.me ? visTag(S.vis) : ''}</b><i>${esc(statusOf(rn))}</i></div>${(rn.me || rn.hist) && ch.n ? `<span class="chc num">${I.cheer}${ch.n}</span>` : ''}${pillOf(rn)}</div>`;
   if (rn.pre)
     return (
       h +
@@ -152,7 +153,7 @@ function cardHTML(rn, r) {
     const can = rn.msgs !== 'none' && (rn.msgs !== 'friends' || rn.friend);
     h += `<div class="acts">${r.len && !rn.done ? ab('alertNext', I.bell, 'Avísame', '', rn.id) : ''}${
       can
-        ? ab('cheer', I.heart, rn.done ? 'Felicitar' : 'Ánimo', 'pri', rn.id) + ab('msg', I.bubble, 'Mensaje', '', rn.id) + ab('voice', I.mic, 'Voz', '', rn.id)
+        ? ab('cheer', I.cheer + (ch.n ? `<em class="num">${ch.n}</em>` : ''), rn.done ? 'Felicitar' : 'Ánimo', 'pri' + (ch.mine ? ' mine' : ''), rn.id) + ab('msg', I.bubble, 'Mensaje', '', rn.id) + ab('voice', I.mic, 'Voz', '', rn.id)
         : `<span class="nomsg">${rn.msgs === 'none' ? 'No recibe mensajes' : 'Solo recibe mensajes de amigos'}</span>`
     }</div>`;
   }

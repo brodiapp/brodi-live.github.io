@@ -347,3 +347,59 @@
   transform: scale(0.985);
   transition: transform 0.15s;
 }
+
+/* tarjeta del feed con su pie de ánimos */
+.fdw {
+  background: var(--card);
+  border-radius: 26px;
+  overflow: hidden;
+}
+.fdw .fd {
+  background: none;
+  border-radius: 0;
+}
+.fdf {
+  display: flex;
+  align-items: center;
+  padding: 0 16px 14px;
+}
+.chs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 15px var(--rd);
+  color: var(--ink2);
+}
+.chb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px 0 10px;
+  margin-left: -10px;
+  border-radius: 22px;
+  font: 600 15px var(--rd);
+  color: var(--ink2);
+}
+.chb:active {
+  background: var(--fill);
+}
+.chb.mine {
+  color: var(--acc);
+}
+.chb.sent svg {
+  animation: beat 0.8s ease-out;
+}
+@keyframes beat {
+  30% {
+    transform: scale(1.25);
+  }
+}
+.act-row .chs {
+  margin-right: 6px;
+  font-size: 14px;
+}
+.act-row .chs svg {
+  width: 17px;
+  height: 17px;
+}
