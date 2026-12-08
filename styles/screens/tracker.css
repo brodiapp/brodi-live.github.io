@@ -338,3 +338,183 @@
   gap: 10px;
   align-items: center;
 }
+
+/* botones redondos de la tarjeta (como los de una llamada en iOS) */
+.acts {
+  display: flex;
+  justify-content: space-around;
+  gap: 6px;
+  margin-top: 14px;
+}
+.ab {
+  flex: 1;
+  max-width: 84px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.ab > span {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--fill);
+  color: var(--ink);
+  transition: transform 0.15s, background 0.2s;
+}
+.ab:active > span {
+  transform: scale(0.92);
+}
+.ab.pri > span {
+  background: var(--acc);
+  color: #fff;
+}
+.ab svg {
+  width: 24px;
+  height: 24px;
+}
+.ab em {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--acc);
+  color: #fff;
+  font: 700 12px/20px var(--rd);
+  font-style: normal;
+}
+.ab.sent > span {
+  animation: beat 0.8s ease-out;
+}
+@keyframes beat {
+  30% {
+    transform: scale(1.18);
+  }
+  60% {
+    transform: scale(0.95);
+  }
+}
+.big.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* liebre */
+.hare {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px 0 10px;
+  margin: 2px 0 14px;
+  border-radius: 20px;
+  background: var(--fill2);
+  color: var(--ink2);
+  font-size: 15px;
+  font-weight: 500;
+}
+.hare svg {
+  width: 22px;
+  height: 22px;
+}
+.hare.on {
+  color: var(--ink);
+  background: var(--fill);
+}
+.hare b {
+  font-weight: 700;
+}
+.gadj .hare {
+  margin: 0 auto;
+}
+
+/* estadísticas y parciales tipo Strava */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 8px;
+  margin: 4px 16px 6px;
+  padding: 18px 18px;
+  border-radius: 26px;
+  background: var(--card);
+}
+.stats i {
+  display: block;
+  font-style: normal;
+  font-size: 13px;
+  color: var(--ink2);
+  margin-top: 2px;
+}
+.stats b {
+  display: block;
+  font: 700 20px/1.15 var(--rd);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.sp {
+  margin: 0 16px;
+  padding: 6px 16px 10px;
+  border-radius: 26px;
+  background: var(--card);
+}
+.sph,
+.spr {
+  display: grid;
+  grid-template-columns: 44px 52px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 10px;
+}
+.sp:not(:has(.e)) .sph,
+.sp:not(:has(.e)) .spr {
+  grid-template-columns: 44px 52px minmax(0, 1fr);
+}
+.sph {
+  padding: 8px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.sph span:last-child,
+.spr .e {
+  text-align: right;
+}
+.spr {
+  height: 34px;
+  font-size: 16px;
+}
+.spr .k {
+  font-weight: 600;
+}
+.spr .p {
+  font-weight: 600;
+}
+.spr .b {
+  height: 16px;
+  display: block;
+}
+.spr .b i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 55%, transparent);
+}
+.spr.best .b i {
+  background: var(--acc);
+}
+.spr.part {
+  color: var(--ink2);
+}
+.spr.part .b i {
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.spr .e {
+  color: var(--ink2);
+  font-size: 15px;
+}

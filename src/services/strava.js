@@ -55,6 +55,7 @@ async function claimStrava() {
       id: a.id,
       city: a.city || '',
       country: a.country || '',
+      avatar: a.avatar || null,
     };
     S.stravaState = null;
     S.profDirty = true;
@@ -115,5 +116,18 @@ export async function stravaRuns() {
         date: (x.date || '').slice(0, 10),
       }));
     save();
+  } catch (e) {}
+}
+
+/** Actualiza nombre y foto desde Strava (una vez al día). Si la función del servidor aún no lo admite, no pasa nada. */
+export async function refreshStravaProfile() {
+  if (!S.strava || (S.strava.profAt && Date.now() - S.strava.profAt < 864e5)) return;
+  try {
+    const a = await fn({ action: 'profile' });
+    if (a && a.id) {
+      S.strava = { ...S.strava, first_name: a.firstname || S.strava.first_name, last_name: a.lastname || S.strava.last_name, avatar: a.avatar || null, profAt: Date.now() };
+      save();
+      ui.refresh();
+    }
   } catch (e) {}
 }

@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lastP, paceAvg, paceNow, splits, timeAt, proj, planT, predict } from '../../src/domain/runner.js';
+import { lastP, paceAvg, paceNow, splits, timeAt, proj, planT, predict, movingTime, movingPace, kmSplits, elevGain, nowOf } from '../../src/domain/runner.js';
 import { kindOf, checkpoints, wave } from '../../src/domain/course.js';
 import { laps } from '../../src/domain/laps.js';
+import { nextEdition, regionOf } from '../../src/domain/calendar.js';
 import { fT, fP } from '../../src/lib/format.js';
 
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg || ''} esperado ${b} ± ${tol}, obtenido ${a}`);
@@ -101,4 +102,56 @@ test('vueltas: tres vueltas a una pista de 400 m', () => {
 test('vueltas: una salida en línea recta no cuenta ninguna', () => {
   const pings = Array.from({ length: 200 }, (_, s) => ({ t: s, d: s * 4, la: 41 + (s * 4) / 110540, lo: 2 }));
   assert.equal(laps({ pings, done: true }).length, 0);
+});
+
+test('tiempo en movimiento: las paradas no cuentan', () => {
+  const pings = [
+    { t: 0, d: 0 }, { t: 240, d: 1000 },           // 4:00/km
+    { t: 270, d: 1000 }, { t: 300, d: 1000 },       // parado 60 s
+    { t: 540, d: 2000 },                            // otro km a 4:00
+  ];
+  const rn = { pings };
+  assert.equal(movingTime(rn), 480);
+  near(movingPace(rn) * 1000, 240, 0.01);
+});
+
+test('parciales tipo Strava: kilómetros completos más el tramo en curso', () => {
+  const rn = steady(0.3, 2500, 10);
+  const sp = kmSplits(rn, 0);
+  assert.equal(sp.length, 3);
+  assert.equal(sp[2].partial, true);
+  near(sp[2].dist, lastP(rn).d - 2000, 0.01);
+  for (const s of sp) near(s.pace, 0.3, 0.001);
+  assert.equal(sp[0].elev, null);
+});
+
+test('desnivel: suma subidas e ignora ruido de menos de 3 m', () => {
+  const al = [100, 101, 99, 100, 110, 108, 120];
+  const rn = { pings: al.map((a, i) => ({ t: i * 10, d: i * 30, al: a })) };
+  near(elevGain(rn), 20, 0.01);
+});
+
+test('pausa: el reloj se queda quieto', () => {
+  const start = Date.now() - 600000;
+  const rn = { pings: [{ t: 0, d: 0 }], start, pausedAt: start + 120000, done: false, pre: false };
+  near(nowOf(rn), 120, 0.01);
+});
+
+test('sin objetivo la proyección usa un ritmo razonable, no 1 hora para un maratón', () => {
+  const rn = { pings: [{ t: 0, d: 0 }, { t: 60, d: 200 }], goal: 0, done: false, pre: false };
+  assert.ok(proj(rn, { len: 42195 }).fin > 3 * 3600);
+});
+
+test('calendario: fecha futura exacta, o la misma fecha el año siguiente por confirmar', () => {
+  const today = new Date(2026, 11, 8).getTime();
+  assert.deepEqual(nextEdition({ date: '2026-12-13' }, today).exact, true);
+  const v = nextEdition({ date: null, meta: { last: '2026-12-06' } }, today);
+  assert.equal(v.exact, false);
+  assert.equal(v.ym, '2027-12');
+  assert.equal(nextEdition({ date: null, meta: { last: '2026-09-27' } }, today).ym, '2027-09');
+  assert.equal(nextEdition({ date: null, meta: { next: '2027-04' } }, today).ym, '2027-04');
+  assert.equal(nextEdition({ date: null, meta: {} }, today), null);
+  assert.equal(regionOf('es'), 'es');
+  assert.equal(regionOf('DE'), 'eu');
+  assert.equal(regionOf('US'), 'world');
 });

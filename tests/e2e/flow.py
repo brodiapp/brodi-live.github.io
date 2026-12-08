@@ -33,7 +33,7 @@ async def page(ctx,ns,w=393,h=852):
     await p.goto(URL+'?p='+ns); await p.wait_for_function('window.__brodi'); await p.wait_for_timeout(1200); return p
 async def main():
     async with async_playwright() as pw:
-        b=await pw.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox'])
+        b=await pw.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required'])
         ctx=await b.new_context(device_scale_factor=2,color_scheme='light',has_touch=True,permissions=['geolocation'],geolocation={'latitude':vlc[0][0]-0.0006,'longitude':vlc[0][1]+0.0004,'accuracy':8})
         await ctx.add_init_script(mock)
         STYLE=json.dumps({'version':8,'sources':{},'layers':[{'id':'background','type':'background','paint':{'background-color':'#EFEDE6'}}]})
@@ -68,6 +68,19 @@ async def main():
         print('B remote',await ev(B,'JSON.stringify(Object.values(runtime.remote).map(r=>({n:r.name,race:r.raceId,p:r.pings.length,d:lastP(r).d,pre:r.pre})))'))
         await B.screenshot(path=OUT+'/v_b_vivo.png')
         await B.click('#vbody [data-act=open]'); await B.wait_for_timeout(1800); await B.screenshot(path=OUT+'/v_b_runner.png')
+        # B le manda a A un ánimo, un mensaje escrito y una nota de voz
+        await B.click('#tcard [data-act=cheer]'); await B.wait_for_timeout(900)
+        await B.click('#tcard [data-act=msg]'); await B.wait_for_timeout(500); await B.fill('#mtext','Vas como un tiro, sigue así'); await B.screenshot(path=OUT+'/v_b_msg.png')
+        await B.click('#msend'); await B.wait_for_timeout(900)
+        await B.click('#tcard [data-act=voice]'); await B.wait_for_timeout(400); await B.click('#ov [data-act=recStart]'); await B.wait_for_timeout(2500); await B.screenshot(path=OUT+'/v_b_rec.png')
+        await B.click('#ov [data-act=recStop]'); await B.wait_for_timeout(700); await B.screenshot(path=OUT+'/v_b_rec_done.png')
+        await B.click('#ov [data-act=recSend]'); await B.wait_for_timeout(900)
+        await ev(A,'sync()'); await A.wait_for_timeout(1800); await A.screenshot(path=OUT+'/v_a_banner.png')
+        print('A inbox',await ev(A,'JSON.stringify(runtime.inbox.map(x=>[x.k,x.a,x.m,!!x.au,x.mt]))'))
+        await A.click('[data-m="0"]'); await A.wait_for_timeout(400); await A.click('#tcard [data-act=inbox]'); await A.wait_for_timeout(500); await A.screenshot(path=OUT+'/v_a_inbox.png'); await ev(A,"ACT.ovx()")
+        # liebre con tiempo exacto
+        await ev(A,"goalSheet('vlc')"); await A.wait_for_timeout(300); await A.type('#gtime','25959'); await A.wait_for_timeout(200); await A.screenshot(path=OUT+'/v_a_hare.png')
+        await A.click('#gsave'); await A.wait_for_timeout(300); print('A hare',await ev(A,"S.goals.vlc"))
         await B.click('[data-m="2"]'); await B.wait_for_timeout(500); await B.screenshot(path=OUT+'/v_b_proj.png')
         await B.click('[data-act=back]'); await B.wait_for_timeout(500)
         # B también corre (simulada) para ver dos en el mismo mapa desde C
@@ -114,7 +127,22 @@ async def main():
         await ev(D,'sync()'); await D.wait_for_timeout(1500)
         print('D sees',await ev(D,'JSON.stringify(Object.values(runtime.remote).map(r=>({n:r.name,race:r.raceId,p:r.pings.length,d:Math.round(lastP(r).d),laps:laps(r).length})))'))
         await D.click('#tabs [data-t=vivo]'); await D.wait_for_timeout(600); await D.screenshot(path=OUT+'/v_d_vivo_free.png')
+        await A.click('[data-m="0"]'); await A.wait_for_timeout(500)
+        # pausa: el GPS se para, quien sigue ve "En pausa" y no se suma distancia
+        await A.click('#tcard [data-act=pause]'); await A.wait_for_timeout(500)
+        d0=await ev(A,'lastP(S.me).d')
+        for k in range(5):
+            m+=12; la,lo=tr(m); await ctx.set_geolocation({'latitude':la,'longitude':lo,'accuracy':5}); await A.wait_for_timeout(700)
+        await ev(D,'sync()'); await D.wait_for_timeout(1500)
+        print('pause',await ev(A,'JSON.stringify({p:!!S.me.pausedAt,watch:watchId,d:Math.round(lastP(S.me).d)})'),round(d0),'D pill',await ev(D,"pillOf(runtime.remote[Object.keys(runtime.remote).find(k=>runtime.remote[k].free)])"))
+        await A.click('#tcard [data-act=resume]'); await A.wait_for_timeout(600)
+        for k in range(8):
+            m+=12; la,lo=tr(m); await ctx.set_geolocation({'latitude':la,'longitude':lo,'accuracy':5}); await A.wait_for_timeout(1000)
+        print('resume',await ev(A,'JSON.stringify({p:!!S.me.pausedAt,d:Math.round(lastP(S.me).d),mv:Math.round(movingTime(S.me)),breaks:S.me.pings.filter(p=>p.b).length})'))
+        await A.click('[data-m="1"]'); await A.wait_for_timeout(500); await A.screenshot(path=OUT+'/v_free_splits.png'); await A.click('[data-m="0"]')
         await ev(A,"finishRun('stop')"); await A.wait_for_timeout(600); print('A free done',await ev(A,'JSON.stringify({watch:watchId,done:S.me.done})'))
+        await A.click('#tabs [data-t=car]'); await A.wait_for_timeout(500); await A.screenshot(path=OUT+'/v_calendar.png')
+        await D.click('#tabs [data-t=vivo]'); await D.wait_for_timeout(500); await ev(D,"ACT.vscope(null,'all')"); await D.wait_for_timeout(300); await D.screenshot(path=OUT+'/v_d_all.png')
         print('ERRORS:\n'+'\n'.join(errs[:25]) if errs else 'NO ERRORS')
         await b.close()
 asyncio.run(main())

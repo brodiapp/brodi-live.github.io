@@ -7,6 +7,7 @@
  * Así los servicios se pueden probar sin navegador y reutilizar en la app nativa.
  */
 export const ui = {
+  banner: () => {},
   openRunner: () => {},
   ov: () => {},
   refresh: () => {},

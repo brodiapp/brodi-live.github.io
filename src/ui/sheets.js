@@ -1,11 +1,11 @@
 /**
  * Hojas: compartir, objetivo y empezar.
  */
-import { esc } from '../lib/dom.js';
+import { $, esc } from '../lib/dom.js';
 import { fCode, fP, fT } from '../lib/format.js';
 import { predict } from '../domain/runner.js';
 import { S } from '../state/store.js';
-import { goalFor, race } from '../state/races.js';
+import { race } from '../state/races.js';
 import { running } from '../services/recorder.js';
 import { pendingReqs } from '../services/social.js';
 import { I } from './components/icons.js';
@@ -32,29 +32,57 @@ export function shareSheet() {
   );
 }
 
-export function goalSheet() {
-  const r = race(S.raceId),
-    g = goalFor(r.id),
+/** "h:mm:ss" a partir de los dígitos tecleados: 25959 → 2:59:59. */
+export function fmtDigits(d) {
+  d = String(d).replace(/\D/g, '').replace(/^0+/, '').slice(0, 6);
+  if (!d) return '';
+  const s = d.slice(-2),
+    m = d.slice(-4, -2),
+    h = d.slice(0, -4);
+  return h ? `${h}:${m.padStart(2, '0')}:${s.padStart(2, '0')}` : m ? `${m}:${s.padStart(2, '0')}` : s;
+}
+/** Segundos a partir de "h:mm:ss" o "mm:ss". null si no es válido. */
+export function parseTime(v) {
+  const p = String(v).split(':').map(Number);
+  if (p.some((x) => !Number.isFinite(x))) return null;
+  const [h, m, s] = p.length === 3 ? p : p.length === 2 ? [0, ...p] : [0, 0, p[0]];
+  if (m > 59 || s > 59) return null;
+  return h * 3600 + m * 60 + s;
+}
+
+/** Hoja de la liebre: tiempo exacto y forma de repartirlo. */
+export function goalSheet(raceId = S.raceId) {
+  const r = race(raceId);
+  if (!r) return;
+  const g = S.goals[r.id] || 0,
     pr = r.kind === 'marathon' ? predict(S.pb) : null;
   lsheet(
     'goal',
-    'Objetivo',
-    `<div class="ph"><small>${esc(r.name)}</small><b>${fT(g)}</b><i class="num">${fP(g / r.len)} min/km</i></div>
-  <div class="gadj">${[
-    [-300, '−5 min'],
-    [-60, '−1 min'],
-    [60, '+1 min'],
-    [300, '+5 min'],
-  ]
-    .map(([v, t]) => `<button class="btn sm" data-act="gadj" data-id="${v}">${t}</button>`)
-    .join('')}</div>
-  <div class="grp gap"><div class="row"><div class="tx"><b>Ritmo</b><i>${S.strat === 'neg' ? 'Segunda mitad más rápida' : 'El mismo todo el recorrido'}</i></div><div class="mini-seg two">${Object.keys(
-    STRAT,
-  )
-    .map((k) => `<button class="${S.strat === k ? 'on' : ''}" data-act="strat" data-id="${k}">${STRAT[k]}</button>`)
-    .join('')}</div></div>
-  ${pr ? `<button class="row" data-act="usePred"><div class="tx"><b>Según tus carreras: ${fT(pr.lo)}–${fT(pr.hi)}</b><i>Con tus 10K o más de Strava</i></div><span class="pill">Usar</span></button>` : ''}</div>`,
+    'Liebre',
+    `<div class="hare-s">
+    <div class="hi">${I.rabbit}<p>Escribe el tiempo que quieres hacer en <b>${esc(r.name)}</b>. Una liebre correrá en el mapa a ese ritmo para que veas si vas por delante o por detrás.</p></div>
+    <label class="tin"><input id="gtime" inputmode="numeric" autocomplete="off" placeholder="h:mm:ss" value="${g ? fT(g) : ''}" data-id="${esc(r.id)}" data-len="${r.len}"></label>
+    <div class="gp num" id="gpace">${g ? fP(g / r.len) + ' min/km' : 'Escribe solo números: 25959 → 2:59:59'}</div>
+    <div class="grp gap"><div class="row"><div class="tx"><b>Reparto</b><i>${S.strat === 'neg' ? 'Segunda mitad más rápida' : 'El mismo ritmo todo el recorrido'}</i></div><div class="mini-seg two">${Object.keys(STRAT)
+      .map((k) => `<button class="${S.strat === k ? 'on' : ''}" data-act="strat" data-id="${k}">${STRAT[k]}</button>`)
+      .join('')}</div></div>
+    ${pr ? `<button class="row" data-act="usePred"><div class="tx"><b>Según tus marcas: ${fT(pr.lo)}–${fT(pr.hi)}</b><i>Calculado con tus carreras de Strava</i></div><span class="pill">Usar</span></button>` : ''}</div>
+    <div class="ha">${g ? '<button class="btn" data-act="goalOff">Quitar liebre</button>' : ''}<button class="btn or" id="gsave" data-act="goalSave" ${g ? '' : 'disabled'}>Guardar</button></div>
+  </div>`,
   );
+  const inp = $('#gtime');
+  inp.addEventListener('input', () => {
+    const v = fmtDigits(inp.value),
+      t = parseTime(v);
+    inp.value = v;
+    const ok = t != null && t >= 120;
+    $('#gpace').textContent = ok ? fP(t / r.len) + ' min/km' : 'Escribe solo números: 25959 → 2:59:59';
+    $('#gsave').disabled = !ok;
+  });
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !$('#gsave').disabled) $('#gsave').click();
+  });
+  if (!g) setTimeout(() => inp.focus(), 250);
 }
 
 export function startSheet() {

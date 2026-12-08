@@ -61,3 +61,12 @@ export const fDay = (ms) => {
 };
 
 export const fCode = (c) => c.slice(0, 4) + '-' + c.slice(4);
+
+/** Cuándo pasó algo, en corto: "Hoy · 16:02", "Ayer · 9:15", "lun 7 dic · 8:30". */
+export const fWhen = (ms) => {
+  const d = new Date(ms),
+    t0 = new Date().setHours(0, 0, 0, 0),
+    n = Math.round((new Date(ms).setHours(0, 0, 0, 0) - t0) / 864e5),
+    hh = d.getHours() + ':' + pad(d.getMinutes());
+  return (n === 0 ? 'Hoy' : n === -1 ? 'Ayer' : DAYS[d.getDay()].slice(0, 3) + ' ' + d.getDate() + ' ' + MON[d.getMonth()]) + ' · ' + hh;
+};

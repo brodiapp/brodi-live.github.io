@@ -43,3 +43,42 @@
   flex-wrap: wrap;
   padding: 4px 16px 8px;
 }
+
+.tots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0 16px;
+}
+.tots > div {
+  background: var(--card);
+  border-radius: 22px;
+  padding: 14px 16px;
+}
+.tots small {
+  font-size: 13px;
+  color: var(--ink2);
+}
+.tots b {
+  display: block;
+  font: 700 26px var(--rd);
+  letter-spacing: -0.02em;
+  margin: 2px 0;
+}
+.tots i {
+  font-style: normal;
+  font-size: 13px;
+  color: var(--ink2);
+}
+.act-row .thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.act-row .thumb svg {
+  width: 100%;
+  height: 100%;
+}

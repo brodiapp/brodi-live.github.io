@@ -8,14 +8,40 @@ import { S, myName, save } from '../../state/store.js';
 import { push } from '../../services/sync.js';
 import { I } from '../components/icons.js';
 import { toast } from '../components/overlay.js';
-import { av, lt } from '../components/widgets.js';
+import { av, lt, thumbSVG, trackSVG } from '../components/widgets.js';
+import { fK, fP, fT, fWhen } from '../../lib/format.js';
+import { history } from '../../state/history.js';
+import { race } from '../../state/races.js';
 import { VIS } from '../present.js';
 
 export function renderPer() {
-  const s = S.strava;
+  const s = S.strava,
+    H = history(),
+    t0 = new Date().setHours(0, 0, 0, 0),
+    wk = t0 - ((new Date().getDay() + 6) % 7) * 864e5,
+    mo = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime(),
+    tot = (from) => {
+      const l = H.filter((h) => h.end >= from);
+      return { n: l.length, d: l.reduce((a, h) => a + h.d, 0), t: l.reduce((a, h) => a + (h.raceId === 'free' ? h.mv || h.t : h.t), 0) };
+    },
+    w = tot(wk),
+    m = tot(mo);
   $('#per').innerHTML =
     lt('Perfil', '') +
-    `<div class="pf">${av(myName(), 'lg')}<div class="pn">${esc(s || S.nick ? myName() : 'Tu perfil')}</div><div class="ps">${esc(s ? [s.city, s.country].filter(Boolean).join(', ') || 'Strava conectado' : 'Así te ve quien te sigue')}</div></div>
+    `<div class="pf">${av(myName(), 'lg', false, S.strava && S.strava.avatar)}<div class="pn">${esc(s || S.nick ? myName() : 'Tu perfil')}</div><div class="ps">${esc(s ? [s.city, s.country].filter(Boolean).join(', ') || 'Strava conectado' : 'Así te ve quien te sigue')}</div></div>
+  <div class="tots"><div><small>Esta semana</small><b class="num">${fK(w.d, 1)} km</b><i>${w.n} ${w.n === 1 ? 'salida' : 'salidas'} · ${fT(w.t)}</i></div><div><small>Este mes</small><b class="num">${fK(m.d, 1)} km</b><i>${m.n} ${m.n === 1 ? 'salida' : 'salidas'} · ${fT(m.t)}</i></div></div>
+  <div class="sec"><h2>Tus actividades</h2><span>${H.length || ''}</span></div>
+  ${
+    H.length
+      ? `<div class="grp">${H.map((h) => {
+          const r = h.raceId === 'free' ? null : race(h.raceId),
+            pts = h.pings.filter((p) => p.la != null).map((p) => [p.la, p.lo]),
+            t = r ? h.t : h.mv || h.t;
+          return `<button class="row act-row" data-act="open" data-id="h:${esc(h.run)}"><span class="thumb">${pts.length > 1 ? trackSVG(pts, 48, 48) : r && r.pts ? thumbSVG(r) : I.run}</span><div class="tx"><b>${esc(r ? r.name : 'Salida a correr')}</b><i class="num">${esc(fWhen(h.end))} · ${fK(h.d, 2)} km · ${fT(t)} · ${h.d > 50 ? fP(t / h.d) : '–:––'} /km</i></div>${I.chev}</button>`;
+        }).join('')}</div>`
+      : `<div class="grp"><div class="empty"><b>Aún no hay actividades</b>Cuando termines una salida o una carrera, aparecerá aquí.</div></div>`
+  }
+  <div class="sec"><h2>Cuenta</h2></div>
   <div class="grp"><div class="row"><span class="ic sv">S</span><div class="tx"><b>Strava</b><i id="sst">${s ? 'Conectado' : 'Tu nombre y tus recorridos'}</i></div><button class="btn sm ${s ? '' : 'or'}" data-act="strava">${s ? 'Actualizar' : 'Conectar'}</button></div>
   ${s ? '' : `<label class="row"><div class="tx"><b>Tu nombre</b></div><input id="nick" class="inp" value="${esc(S.nick)}" placeholder="Nombre" autocomplete="given-name" maxlength="40" enterkeyhint="done"></label>`}</div>
   <div class="sec"><h2>Privacidad</h2></div><div class="grp">

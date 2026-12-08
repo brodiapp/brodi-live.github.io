@@ -36,7 +36,7 @@ Un servicio a veces necesita avisar ("Meta · 2:58:41") o pedir que se repinte. 
 `ui.toast()` o `ui.refresh()` de `src/ports.js`, un objeto vacío que la interfaz rellena al arrancar
 (`src/ui/ports.js`). Así el grabador funciona igual con otra interfaz (la app nativa) o sin ninguna (los tests).
 
-Puertos actuales: `toast`, `refresh`, `ov`, `openRunner`, `setTab`, `renderCar`.
+Puertos actuales: `toast`, `banner`, `refresh`, `ov`, `openRunner`, `setTab`, `renderCar`.
 
 ## Estado
 

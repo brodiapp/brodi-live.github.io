@@ -1,0 +1,223 @@
+/**
+ * Mensajes entre quien sigue y quien corre.
+ *
+ * Quien sigue: ánimo con un toque, mensaje escrito (lo lee una voz) y nota de voz grabada.
+ * Quien corre: aviso arriba al recibir algo (banner) y bandeja de mensajes.
+ */
+import { $, esc } from '../../lib/dom.js';
+import { fC, fT } from '../../lib/format.js';
+import { S, save } from '../../state/store.js';
+import { runtime } from '../../state/runtime.js';
+import { sendMessage } from '../../services/social.js';
+import { replay } from '../../services/inbox.js';
+import { MAX_REC, canRecord, startRecording, unlockAudio } from '../../services/voice.js';
+import { I } from '../components/icons.js';
+import { lsheet, ov, toast } from '../components/overlay.js';
+import { av } from '../components/widgets.js';
+
+const CHEERS = ['¡Vamos!', '¡Qué bien vas!', 'Mantén el ritmo', '¡A por ello!', 'Estoy contigo'];
+const SUGGEST = ['¡Vamos!', 'Vas genial', 'Te espero en meta', 'Bebe agua', 'Último empujón', 'Disfruta'];
+const MAXLEN = 140;
+const first = (n) => String(n || '').split(' ')[0];
+
+/* ---------- quien sigue ---------- */
+
+/** Un toque: manda un ánimo. */
+export function cheer(id) {
+  unlockAudio();
+  const rn = runtime.remote[id];
+  if (!rn) return;
+  sendMessage(id, { k: 'cheer', m: CHEERS[Math.floor(Math.random() * CHEERS.length)] });
+}
+
+/** Hoja para escribir un mensaje. */
+export function composeText(id) {
+  const rn = runtime.remote[id];
+  if (!rn) return;
+  lsheet(
+    'msg',
+    'Mensaje',
+    `<div class="cmp">
+      <div class="to">${av(rn.name, '', false, rn.avatar)}<div><small>Para</small><b>${esc(rn.name)}</b></div></div>
+      <div class="field"><textarea id="mtext" rows="4" maxlength="${MAXLEN}" placeholder="Escribe algo para ${esc(first(rn.name))}…" enterkeyhint="send"></textarea>
+        <div class="cmpf"><span id="mcount" class="num">0/${MAXLEN}</span><button class="send" id="msend" data-act="sendText" data-id="${esc(id)}" aria-label="Enviar" disabled>${I.send}</button></div></div>
+      <div class="chips sug">${SUGGEST.map((s) => `<button class="chip" data-act="sugText" data-id="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+      <div class="foot">Le sonará en voz alta en su móvil mientras tenga Brodi abierta.</div>
+    </div>`,
+  );
+  const ta = $('#mtext'),
+    upd = () => {
+      $('#mcount').textContent = ta.value.length + '/' + MAXLEN;
+      $('#msend').disabled = !ta.value.trim();
+    };
+  ta.addEventListener('input', upd);
+  ta.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (ta.value.trim()) sendText(id);
+    }
+  });
+  setTimeout(() => ta.focus(), 250);
+}
+
+export function suggest(text) {
+  const ta = $('#mtext');
+  if (!ta) return;
+  ta.value = (ta.value.trim() ? ta.value.trim() + ' ' : '') + text;
+  ta.dispatchEvent(new Event('input'));
+  ta.focus();
+}
+
+export async function sendText(id) {
+  const ta = $('#mtext'),
+    m = ta ? ta.value.trim().slice(0, MAXLEN) : '';
+  if (!m) return;
+  const b = $('#msend');
+  if (b) {
+    b.disabled = true;
+    b.classList.add('busy');
+  }
+  if (await sendMessage(id, { k: 'text', m })) ov('');
+  else if (b) {
+    b.disabled = false;
+    b.classList.remove('busy');
+  }
+}
+
+/* grabación */
+let R = null; // { id, ctl, t0, timer, clip }
+
+function recUI() {
+  const rn = runtime.remote[R.id],
+    st = R.clip ? 'done' : R.ctl ? 'rec' : 'idle';
+  lsheet(
+    'rec',
+    'Nota de voz',
+    `<div class="rec ${st}">
+      <div class="to">${av(rn ? rn.name : '', '', false, rn && rn.avatar)}<div><small>Para</small><b>${esc(rn ? rn.name : '')}</b></div></div>
+      <div class="wave" id="wave">${'<i></i>'.repeat(32)}</div>
+      <div class="rt num" id="rtime">${st === 'done' ? fT(R.clip.du) : st === 'rec' ? '0:00' : '0:' + MAX_REC}</div>
+      ${
+        st === 'done'
+          ? `<div class="recb"><button class="rbtn ghost" data-act="recPlay" aria-label="Escuchar">${I.play}</button></div>
+             <div class="ha"><button class="btn" data-act="recAgain">Repetir</button><button class="btn or" data-act="recSend">${I.send}Enviar</button></div>`
+          : `<div class="recb"><button class="rbtn ${st === 'rec' ? 'on' : ''}" data-act="${st === 'rec' ? 'recStop' : 'recStart'}" aria-label="${st === 'rec' ? 'Parar' : 'Grabar'}">${st === 'rec' ? I.stop : I.mic}</button></div>
+             <div class="hint">${st === 'rec' ? 'Toca para terminar' : 'Toca para grabar · hasta ' + MAX_REC + ' s'}</div>`
+      }
+    </div>`,
+  );
+}
+
+export function composeVoice(id) {
+  unlockAudio();
+  if (!runtime.remote[id]) return;
+  if (!canRecord()) return toast('Este navegador no permite grabar audio');
+  R = { id, ctl: null, clip: null };
+  recUI();
+}
+
+export async function recStart() {
+  if (!R || R.ctl) return;
+  try {
+    const bars = () => [...document.querySelectorAll('#wave i')];
+    let k = 0;
+    R.ctl = await startRecording({
+      onLevel: (v) => {
+        const b = bars();
+        if (!b.length) return;
+        k = (k + 1) % 3;
+        if (k) return;
+        for (let i = 0; i < b.length - 1; i++) b[i].style.height = b[i + 1].style.height;
+        b[b.length - 1].style.height = Math.max(8, Math.round(v * 100)) + '%';
+      },
+      onAuto: () => recStop(),
+    });
+    R.t0 = Date.now();
+    recUI();
+    R.timer = setInterval(() => {
+      const el = $('#rtime');
+      if (el) el.textContent = fT((Date.now() - R.t0) / 1000);
+    }, 250);
+  } catch (e) {
+    toast('Sin permiso para el micrófono');
+    R.ctl = null;
+    recUI();
+  }
+}
+
+export async function recStop() {
+  if (!R || !R.ctl) return;
+  clearInterval(R.timer);
+  try {
+    R.clip = await R.ctl.stop();
+  } catch (e) {
+    R.clip = null;
+  }
+  R.ctl = null;
+  if (R.clip && R.clip.du < 0.6) {
+    R.clip = null;
+    toast('Demasiado corta');
+  }
+  recUI();
+}
+
+export function recPlay() {
+  if (!R || !R.clip) return;
+  const a = new Audio('data:' + R.clip.mime + ';base64,' + R.clip.b64);
+  a.play().catch(() => {});
+}
+
+export function recAgain() {
+  if (!R) return;
+  R.clip = null;
+  recUI();
+}
+
+export async function recSend() {
+  if (!R || !R.clip) return;
+  const { id, clip } = R;
+  if (await sendMessage(id, { k: 'voice', m: '', au: clip.b64, mt: clip.mime, du: clip.du })) {
+    R = null;
+    ov('');
+  }
+}
+
+/** Al cerrar la hoja, si se estaba grabando, se descarta. */
+export function recCancel() {
+  if (R && R.ctl) R.ctl.cancel();
+  if (R) clearInterval(R.timer);
+  R = null;
+}
+
+/* ---------- quien corre ---------- */
+
+const what = (x) => (x.k === 'voice' ? `Nota de voz · ${fT(x.du || 0)}` : x.m);
+
+/** Aviso arriba al recibir algo. Tocarlo abre la bandeja. */
+export function banner(x) {
+  document.querySelectorAll('.banner').forEach((b) => b.remove());
+  const b = document.createElement('button');
+  b.className = 'banner';
+  b.dataset.act = 'inbox';
+  b.innerHTML = `${av(x.a, '', false, x.avatar)}<div class="tx"><b>${esc(x.a)}</b><i>${x.k === 'voice' ? I.mic : ''}${esc(what(x))}</i></div><span class="when">ahora</span>`;
+  $('#app').appendChild(b);
+  setTimeout(() => b.remove(), 7000);
+}
+
+export function inbox() {
+  S.unread = 0;
+  save();
+  const L = runtime.inbox;
+  lsheet(
+    'inbox',
+    'Mensajes',
+    L.length
+      ? `<div class="grp gap">${L.map(
+          (x) =>
+            `<button class="row msg" data-act="replay" data-id="${esc(x.id)}">${av(x.a, '', false, x.avatar)}<div class="tx"><b>${esc(x.a)}</b><i>${x.k === 'voice' ? I.mic : x.k === 'cheer' ? I.heart : ''}${esc(what(x))}</i></div><span class="rt num">${fC(x.at)}</span>${x.au || x.k !== 'voice' ? `<span class="ib">${I.play}</span>` : ''}</button>`,
+        ).join('')}</div><div class="foot">Toca un mensaje para volver a escucharlo.</div>`
+      : `<div class="grp gap"><div class="empty"><b>Aún no hay mensajes</b>Cuando alguien te anime, te escriba o te mande una nota de voz, sonará aquí.</div></div>`,
+  );
+}
+
+export const replayMsg = (id) => replay(id);

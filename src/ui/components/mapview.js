@@ -267,12 +267,16 @@ export class MapV {
         else if (l.la != null) pos = [l.la, l.lo];
         else continue;
       }
-      const isF = rn.id === focus, key = rn.id, sig = (isF ? 'f' : 'n') + ini(rn.name) + (rn.done ? 'd' : '');
+      const isF = rn.id === focus, key = rn.id, sig = (isF ? 'f' : 'n') + ini(rn.name) + (rn.done ? 'd' : '') + (rn.avatar || '');
       let m = this.mk[key];
       if (!m || m._sig !== sig) {
         if (m) m.remove();
         const s = isF ? 34 : 28,
-          el = pinEl(`<span class="rnp${isF ? ' f' : ''}${rn.done ? ' d' : ''}">${esc(ini(rn.name))}</span>`, s, isF ? 'z4' : 'z3');
+          el = pinEl(
+            `<span class="rnp${isF ? ' f' : ''}${rn.done ? ' d' : ''}">${rn.avatar ? `<img src="${esc(rn.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${esc(ini(rn.name))}</span>`,
+            s,
+            isF ? 'z4' : 'z3',
+          );
         el.addEventListener('click', (e) => { e.stopPropagation(); this.o.onPick && this.o.onPick(key) });
         const cur = m && m._cur ? m._cur : pos.slice();
         m = this.mk[key] = new maplibregl.Marker({ element: el }).setLngLat(ll(cur)).addTo(this.map);
@@ -284,8 +288,18 @@ export class MapV {
       seen[key] = 1;
       if (isF) { f = rn; this.focusPos = pos }
       if (rn.free || !r) {
-        const pts = rn.pings.filter((p) => p.la != null).map((p) => [p.la, p.lo]);
-        if (pts.length > 1) tracks.push(line(pts, { f: isF }));
+        /* la ruta se corta donde hubo pausa (b) para no dibujar un salto en línea recta */
+        let seg = [];
+        const flush = () => {
+          if (seg.length > 1) tracks.push(line(seg, { f: isF }));
+          seg = [];
+        };
+        for (const p of rn.pings) {
+          if (p.la == null) continue;
+          if (p.b) flush();
+          seg.push([p.la, p.lo]);
+        }
+        flush();
       }
     }
     for (const k in this.mk) if (!seen[k]) { this.mk[k].remove(); delete this.mk[k] }
@@ -300,7 +314,7 @@ export class MapV {
     /* tramo hecho y fantasma del objetivo */
     if (f && r && !f.free) {
       this.set('b-prog', line(sliceD(r, lastP(f).d)));
-      if (!f.done && !f.pre && baseP(f).d < 50 && !this.mini) {
+      if (f.goal && !f.done && !f.pre && baseP(f).d < 50 && !this.mini) {
         const gp = posD(r, planD(r.len, f.goal, nowOf(f), f.strat));
         if (!this.ghost) this.ghost = new maplibregl.Marker({ element: pinEl('<span class="ghp"></span>', 20, 'z2') }).setLngLat(ll(gp)).addTo(this.map);
         else this.ghost.setLngLat(ll(gp));

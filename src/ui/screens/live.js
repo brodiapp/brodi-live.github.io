@@ -13,7 +13,8 @@ import { followCode } from '../../services/social.js';
 import { DESK } from '../env.js';
 import { I } from '../components/icons.js';
 import { av, lt } from '../components/widgets.js';
-import { clockAt, gapTo, groups, rankList, rname, subOf, visTag } from '../present.js';
+import { clockAt, gapTo, groups, isFriend, rankList, rname, subOf, visTag } from '../present.js';
+import { runners } from '../../state/selectors.js';
 import { mkMap, views } from '../views.js';
 import { openRunner } from './tracker.js';
 
@@ -21,7 +22,7 @@ export function vivoRace() {
   const g = groups();
   if (S.vivo && g[S.vivo]) return S.vivo;
   const ks = Object.keys(g);
-  if (!ks.length) return S.raceId;
+  if (!ks.length) return S.raceId || null;
   if (S.me && g[S.me.raceId]) return (S.vivo = S.me.raceId);
   ks.sort((a, b) => g[b].length - g[a].length);
   return (S.vivo = ks[0]);
@@ -31,7 +32,7 @@ export function renderVivo() {
   $('#vivo').innerHTML =
     lt('En vivo', '') +
     `<form class="fol" id="folf"><label class="srch">${I.srch}<input id="fcode" placeholder="Código o enlace de un amigo" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"></label><button class="btn sm or">Seguir</button></form>
-  <div class="chips" id="vchips"></div><div class="hero flat"><div class="mp tall" id="vmap"></div></div><div id="vbody"></div>`;
+  <div class="seg in" id="vscope"></div><div class="chips" id="vchips"></div><div class="hero flat"><div class="mp tall" id="vmap"></div></div><div id="vbody"></div>`;
   $('#folf').addEventListener('submit', (e) => {
     e.preventDefault();
     const inp = $('#fcode'),
@@ -54,7 +55,19 @@ export function vivoBody() {
     rid = vivoRace(),
     r = race(rid) || FREE,
     list = rankList(g[rid] || []),
-    ks = Object.keys(g);
+    ks = Object.keys(g),
+    nF = runners().filter((x) => isFriend(x)).length,
+    nA = runners().length;
+  const sc = $('#vscope');
+  if (sc) {
+    sc.style.cssText = `--i:${S.vscope === 'all' ? 1 : 0};--n:2`;
+    sc.innerHTML = [
+      ['friends', 'Amigos', nF],
+      ['all', 'Todo el mundo', nA],
+    ]
+      .map(([k, t, n]) => `<button class="${S.vscope === k ? 'on' : ''}" data-act="vscope" data-id="${k}">${t}${n ? ` <span class="num">${n}</span>` : ''}</button>`)
+      .join('');
+  }
   $('#vchips').innerHTML =
     ks.length > 1
       ? ks
@@ -72,17 +85,20 @@ export function vivoBody() {
   const lead = list[0],
     segs = r.free || list.length < 1 ? [] : ['Clasificación', 'Ritmos', 'Pasos'],
     seg = segs.length ? S.vseg : 0;
-  let h = `<div class="sec"><h2>${esc(rname(rid))}</h2><span>${list.length ? list.length + (list.length === 1 ? ' corredor' : ' corredores') : ''}</span></div>`;
+  let h = rid ? `<div class="sec"><h2>${esc(rname(rid))}</h2><span>${list.length ? list.length + (list.length === 1 ? ' corredor' : ' corredores') : ''}</span></div>` : '';
   if (segs.length)
     h += `<div class="seg in" style="--i:${seg};--n:3">${segs.map((s, i) => `<button class="${i === seg ? 'on' : ''}" data-act="vseg" data-id="${i}">${s}</button>`).join('')}</div>`;
   if (!list.length)
-    h += `<div class="grp"><div class="empty"><b>Nadie en vivo aún</b>Pega arriba el código de un amigo. Los que corren en público aparecen solos.</div></div>`;
+    h +=
+      S.vscope === 'friends'
+        ? `<div class="grp gap"><div class="empty"><b>Ningún amigo corriendo ahora</b>Pega arriba el código o el enlace de un amigo y lo verás aquí en cuanto salga.</div></div>`
+        : `<div class="grp gap"><div class="empty"><b>Nadie corre en público ahora</b>Quien comparte en público aparece aquí, en el mapa de su carrera.</div></div>`;
   else if (seg === 0)
     h += `<div class="grp">${list
       .map((rn, i) => {
         const pj = proj(rn, r),
           l = lastP(rn);
-        return `<button class="row" data-act="open" data-id="${esc(rn.id)}"><span class="pos num">${i + 1}</span>${av(rn.name, '', rn.me)}<div class="tx"><b>${esc(rn.name)}${rn.me ? '' : visTag(rn.vis)}${rn.sim ? '<span class="tag">Prueba</span>' : ''}</b><i class="num">${esc(subOf(rn, r, pj))}</i>${r.len && !rn.pre ? `<div class="bar thin"><i style="width:${((l.d / r.len) * 100).toFixed(1)}%"></i></div>` : ''}</div><div class="rt2 num"><b>${rn.pre ? '' : r.len ? fT(pj.fin) : fK(l.d) + ' km'}</b><i>${lead && !rn.pre ? gapTo(lead, rn) : ''}</i></div>${I.chev}</button>`;
+        return `<button class="row" data-act="open" data-id="${esc(rn.id)}"><span class="pos num">${i + 1}</span>${av(rn.name, '', rn.me, rn.avatar)}<div class="tx"><b>${esc(rn.name)}${rn.me ? '' : visTag(rn.vis)}${rn.sim ? '<span class="tag">Prueba</span>' : ''}</b><i class="num">${esc(subOf(rn, r, pj))}</i>${r.len && !rn.pre ? `<div class="bar thin"><i style="width:${((l.d / r.len) * 100).toFixed(1)}%"></i></div>` : ''}</div><div class="rt2 num"><b>${rn.pre ? '' : r.len ? fT(pj.fin) : fK(l.d) + ' km'}</b><i>${lead && !rn.pre ? gapTo(lead, rn) : ''}</i></div>${I.chev}</button>`;
       })
       .join(
         '',
@@ -139,7 +155,7 @@ function paceBlock(list, r) {
       const sp = splits(rn, r.len, 1000),
         last = sp[sp.length - 1],
         best = sp.filter((s) => s.dist > 900).reduce((a, s) => (!a || s.split / s.dist < a ? s.split / s.dist : a), 0);
-      return `<button class="row ${rn.id === focus ? 'sel' : ''}" data-act="focus" data-id="${esc(rn.id)}">${av(rn.name, '', rn.id === focus)}<div class="tx"><b>${esc(rn.name)}</b><i class="num">Media ${fP(paceAvg(rn))}${best ? ' · mejor km ' + fP(best) : ''}</i></div><div class="rt2 num"><b>${fP(last && last.dist > 400 ? last.split / last.dist : paceNow(rn))}</b><i>último km</i></div></button>`;
+      return `<button class="row ${rn.id === focus ? 'sel' : ''}" data-act="focus" data-id="${esc(rn.id)}">${av(rn.name, '', rn.id === focus, rn.avatar)}<div class="tx"><b>${esc(rn.name)}</b><i class="num">Media ${fP(paceAvg(rn))}${best ? ' · mejor km ' + fP(best) : ''}</i></div><div class="rt2 num"><b>${fP(last && last.dist > 400 ? last.split / last.dist : paceNow(rn))}</b><i>último km</i></div></button>`;
     })
     .join('');
   return `<div class="grp"><svg class="pchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Ritmo por kilómetro">${grid}${xs}${lines}</svg></div><div class="foot">Ritmo por km (más arriba, más rápido). Toca un corredor para resaltarlo.</div><div class="grp gap">${rows}</div>`;
@@ -151,7 +167,7 @@ function passBlock(list, r) {
     cps = checkpoints(r);
   if (!act.length) return `<div class="grp"><div class="empty"><b>Aún no han salido</b></div></div>`;
   const pjs = act.map((rn) => proj(rn, r));
-  return `<div class="grp"><div class="ptw"><table class="pt"><thead><tr><th></th>${act.map((rn) => `<th>${av(rn.name, 'xs', rn.me)}<span>${esc(rn.name.split(' ')[0])}</span></th>`).join('')}</tr></thead><tbody>${cps
+  return `<div class="grp"><div class="ptw"><table class="pt"><thead><tr><th></th>${act.map((rn) => `<th>${av(rn.name, 'xs', rn.me, rn.avatar)}<span>${esc(rn.name.split(' ')[0])}</span></th>`).join('')}</tr></thead><tbody>${cps
     .map(
       (c) =>
         `<tr><td>${c.n}</td>${act

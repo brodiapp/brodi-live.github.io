@@ -18,4 +18,12 @@ export const runtime = {
   cur: null,
   /** Última lectura del GPS. */
   lastFix: null,
+  /** Actividades recientes de quienes sigues: [{ eid, rid, name, avatar, raceId, sum, at }]. */
+  feed: [],
+  /** Actividades de otros abiertas en detalle, por 'e:<id de entrada>'. */
+  archive: {},
+  /** Mensajes recibidos en esta sesión (con su audio), el más reciente primero. */
+  inbox: [],
+  /** La voz por IA del servidor no está disponible: se usa la del dispositivo. */
+  ttsOff: false,
 };

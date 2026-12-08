@@ -8,19 +8,21 @@ import { lastP, nowOf, proj } from '../domain/runner.js';
 import { runtime } from '../state/runtime.js';
 import { S, save } from '../state/store.js';
 import { race } from '../state/races.js';
-import { runners } from '../state/selectors.js';
+import { runners, scene } from '../state/selectors.js';
 import { idKeys } from '../services/keys.js';
 import { gpsStart, gpsStop, running, simStep, wakeOn, watchId } from '../services/recorder.js';
 import { initBackend } from '../services/backend.js';
-import { cheerIn, push, sync } from '../services/sync.js';
+import { push, sync } from '../services/sync.js';
+import { notify } from '../services/inbox.js';
 import { followCode } from '../services/social.js';
 import { refreshCatalog } from '../services/catalog.js';
-import { claimLoop, stravaReturn } from '../services/strava.js';
+import { claimLoop, refreshStravaProfile, stravaReturn } from '../services/strava.js';
 import { DESK } from './env.js';
 import { ov, sheetOpen } from './components/overlay.js';
 import { MapV } from './components/mapview.js';
 import { groups, rankList } from './present.js';
 import { fixFor, stageUpdate, trkOpen, views } from './views.js';
+import { ACT } from './actions.js';
 import { renderHoy, tickHoy } from './screens/home.js';
 import { renderVivo, vivoBody, vivoRace } from './screens/live.js';
 import { carList, renderCar } from './screens/races.js';
@@ -102,12 +104,12 @@ function tick() {
         .map((p) => ({ d: p[0] * 1000, n: p[1] }))
         .concat(checkpoints(r))
         .find((c) => Math.abs(c.d - d) < 2);
-      cheerIn(`${rn.name} llega a ${c ? c.n : 'km ' + fK(d)} en ${fT(Math.max(0, left))}`);
+      notify(`${rn.name} llega a ${c ? c.n : 'km ' + fK(d)} en ${fT(Math.max(0, left))}`);
     }
   }
   if (trkOpen()) {
     if (views.tMap)
-      views.tMap.update(...((l) => [l, S.trk.rid, fixFor(l)])(runners().filter((x) => x.raceId === S.trk.raceId)));
+      views.tMap.update(...((l) => [l, S.trk.rid, fixFor(l)])(scene(S.trk.raceId, S.trk.rid)));
     renderTrk();
   } else if (S.tab === 'hoy') {
     if (tk % 2 === 0 || running()) {
@@ -154,6 +156,7 @@ export function boot() {
         await stravaReturn();
         await push();
         refreshCatalog();
+        refreshStravaProfile();
         await sync();
       } catch (e) {
         console.warn('backend', e);
@@ -173,7 +176,7 @@ export function boot() {
     }
   });
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && $('#ov .sheet, #ov .lsheet')) ov('');
+    if (e.key === 'Escape' && $('#ov .sheet, #ov .lsheet')) ACT.ovx();
   });
   matchMedia('(min-width:900px)').addEventListener('change', () => location.reload());
 }

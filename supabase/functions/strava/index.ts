@@ -36,7 +36,10 @@ Deno.serve(async (req) => {
       const a = t.athlete;
       await sb.from("strava_pending").upsert({
         state,
-        athlete: { id: a.id, firstname: a.firstname, lastname: a.lastname, city: a.city, country: a.country },
+        athlete: {
+          id: a.id, firstname: a.firstname, lastname: a.lastname, city: a.city, country: a.country,
+          avatar: a.profile_medium || a.profile || null,
+        },
         access_token: t.access_token, refresh_token: t.refresh_token, expires_at: iso(t.expires_at),
       });
       return json({ ok: true });
@@ -52,6 +55,7 @@ Deno.serve(async (req) => {
       await sb.from("profiles").upsert({
         id: user.id, display_name: `${p.athlete.firstname} ${p.athlete.lastname}`.trim(), strava_id: p.athlete.id,
       });
+      if (p.athlete.avatar) await sb.from("profiles").update({ avatar_url: p.athlete.avatar }).eq("id", user.id);
       await sb.from("strava_pending").delete().eq("state", state);
       return json(p.athlete);
     }
@@ -65,6 +69,15 @@ Deno.serve(async (req) => {
       await sb.from("strava_links").update({
         access_token: t.access_token, refresh_token: t.refresh_token, expires_at: iso(t.expires_at),
       }).eq("user_id", user.id);
+    }
+
+    if (action === "profile") {
+      const r = await fetch("https://www.strava.com/api/v3/athlete", { headers: { Authorization: `Bearer ${access}` } });
+      const a = await r.json();
+      const avatar = a.profile_medium || a.profile || null;
+      const real = avatar && !/avatar\/athlete\/(large|medium)\.png/.test(avatar) ? avatar : null;
+      await sb.from("profiles").update({ avatar_url: real }).eq("id", user.id);
+      return json({ id: a.id, firstname: a.firstname, lastname: a.lastname, city: a.city, country: a.country, avatar: real });
     }
 
     if (action === "runs") {

@@ -6,6 +6,7 @@ import { seal, ub64 } from '../lib/crypto.js';
 import { runtime } from '../state/runtime.js';
 import { S, myShort, save } from '../state/store.js';
 import { shared } from './keys.js';
+import { invoke } from './backend.js';
 import { FM, loadMine, push, sync } from './sync.js';
 
 export const pendingReqs = () =>
@@ -74,17 +75,41 @@ export async function askAccess(id) {
   sync();
 }
 
-export async function sendCheer(id, msg) {
-  const d = runtime.remote[id];
-  if (!d || !d.pk || !runtime.sb) return;
+/**
+ * Manda algo a un corredor: { k: 'cheer'|'text'|'voice', m: texto, au/mt/du: nota de voz }.
+ * Va cifrado de extremo a extremo con la clave compartida entre los dos.
+ * Los mensajes escritos se convierten en voz por IA en el servidor si la función `tts` está disponible;
+ * si no, el móvil del corredor los lee con su propia voz.
+ */
+export async function sendMessage(id, msg) {
+  const d = runtime.remote[id] || runtime.archive[id];
+  if (!d || !d.pk || !runtime.sb) {
+    ui.toast('Sin conexión');
+    return false;
+  }
   try {
     S.profDirty = true;
     await push();
-    const box = await seal(await shared(d.pk), JSON.stringify({ m: msg, a: myShort() === 'Tú' ? '' : myShort() }));
+    const a = myShort() === 'Tú' ? '' : myShort(),
+      o = { k: msg.k, m: msg.m || '', a };
+    if (msg.au) Object.assign(o, { au: msg.au, mt: msg.mt, du: msg.du });
+    else if (msg.k === 'text' && !runtime.ttsOff) {
+      try {
+        const r = await invoke('tts', { text: (a ? a + ' dice: ' : '') + o.m });
+        if (r && r.b64) Object.assign(o, { au: r.b64, mt: r.mime || 'audio/mpeg' });
+        else runtime.ttsOff = true;
+      } catch (e) {
+        runtime.ttsOff = true;
+      }
+    }
+    const box = await seal(await shared(d.pk), JSON.stringify(o));
     const { error } = await runtime.sb.from('cheers').insert({ from_id: runtime.myId, entry_id: d.entry, box });
     if (error) throw error;
-    ui.toast('Ánimo enviado');
+    ui.toast(msg.k === 'voice' ? 'Nota de voz enviada' : msg.k === 'text' ? 'Mensaje enviado' : 'Ánimo enviado');
+    return true;
   } catch (e) {
+    console.warn('mensaje', e);
     ui.toast('No se pudo enviar');
+    return false;
   }
 }

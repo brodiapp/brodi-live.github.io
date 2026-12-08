@@ -3,7 +3,7 @@
  */
 import { runtime } from '../state/runtime.js';
 import { LINK } from '../config.js';
-import { fDist, fK, fP, fT } from '../lib/format.js';
+import { fC, fDist, fK, fP, fT, fWhen } from '../lib/format.js';
 import { lastP, nowOf, paceNow, timeAt } from '../domain/runner.js';
 import { S } from '../state/store.js';
 import { catRow, race } from '../state/races.js';
@@ -42,7 +42,9 @@ export function statusOf(rn) {
         ? `En el cajón · a ${fDist(S.me.dStart)} de la salida`
         : 'En el cajón'
       : 'Aún no ha salido';
+  if (rn.done && rn.end) return fWhen(rn.end);
   if (rn.done) return rn.dnf ? 'Parado en el km ' + fK(lastP(rn).d) : rn.free ? 'Terminado' : 'En meta';
+  if (rn.pausedAt) return 'En pausa desde las ' + fC(rn.pausedAt);
   if (rn.me && rn.off > 0) return 'Fuera del recorrido · ' + fDist(rn.off);
   if (rn.me && !rn.sim && !rn.done) return gpsText();
   const age = (nowOf(rn) - lastP(rn).t) / (rn.speed || 1);
@@ -50,14 +52,22 @@ export function statusOf(rn) {
   return rn.me ? 'Prueba simulada' : 'Hace ' + fT(age);
 }
 
+/** ¿Hace más de 90 s del último dato de alguien a quien sigues? */
+export const isStale = (rn) =>
+  !rn.me && !rn.done && !rn.pre && !rn.pausedAt && (rn.stale || (nowOf(rn) - lastP(rn).t) / (rn.speed || 1) > 90);
+
 export const pillOf = (rn) =>
   rn.done
     ? `<span class="pill">${rn.dnf ? 'Parado' : rn.free ? 'Fin' : 'Meta'}</span>`
-    : rn.sim
-      ? '<span class="pill live">Prueba</span>'
-      : rn.pre
-        ? '<span class="pill">Salida</span>'
-        : '<span class="pill live">En vivo</span>';
+    : rn.pausedAt
+      ? '<span class="pill">En pausa</span>'
+      : rn.sim
+        ? '<span class="pill live">Prueba</span>'
+        : rn.pre
+          ? '<span class="pill">Salida</span>'
+          : isStale(rn)
+            ? '<span class="pill">Sin señal</span>'
+            : '<span class="pill live">En vivo</span>';
 
 export function subOf(rn, r, pj) {
   const l = lastP(rn);
@@ -74,9 +84,13 @@ export const rankList = (list) =>
     return lb.d - la.d || la.t - lb.t;
   });
 
-export function groups() {
+/** ¿Es alguien a quien sigues (amigo o por código)? Tú cuentas como amigo. */
+export const isFriend = (rn) => rn.me || rn.mine;
+
+/** Corredores agrupados por carrera. `scope`: 'friends' (tus amigos y tú) o 'all' (todos los visibles). */
+export function groups(scope = S.vscope) {
   const g = {};
-  for (const rn of runners()) (g[rn.raceId] = g[rn.raceId] || []).push(rn);
+  for (const rn of runners()) if (scope !== 'friends' || isFriend(rn)) (g[rn.raceId] = g[rn.raceId] || []).push(rn);
   return g;
 }
 
@@ -87,4 +101,3 @@ export function gapTo(lead, rn) {
   return t == null || l.t - t < 1 ? '' : '+' + fT(l.t - t);
 }
 
-export const CHEERS = ['¡Vamos!', '¡Qué bien vas!', 'Mantén el ritmo', '¡Ya casi está!'];

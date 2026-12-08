@@ -146,3 +146,167 @@
 .hero.plain .mt {
   margin-bottom: 18px;
 }
+
+/* saludo */
+.lt.hello {
+  align-items: center;
+  padding-top: 40px;
+}
+.lt.hello small {
+  display: block;
+  font-size: 15px;
+  color: var(--ink2);
+  margin-bottom: 2px;
+}
+.lt.hello h1 {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.avb {
+  position: relative;
+}
+.avb .av {
+  width: 44px;
+  height: 44px;
+  font-size: 16px;
+}
+.avb em {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--acc);
+  border: 2px solid var(--bg);
+}
+.hk {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.hero .ha .btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* tu carrera */
+.rc {
+  margin: 0 16px;
+  background: var(--card);
+  border-radius: 26px;
+  overflow: hidden;
+}
+.rch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px 8px;
+  text-align: left;
+}
+.rch .thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  flex: none;
+  overflow: hidden;
+}
+.rch .tx {
+  flex: 1;
+  min-width: 0;
+}
+.rch b {
+  display: block;
+  font-size: 17px;
+}
+.rch i {
+  font-style: normal;
+  font-size: 14px;
+  color: var(--ink2);
+}
+.rcf {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 16px 14px;
+}
+.rcf .hare {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* feed de actividad */
+.feed {
+  display: grid;
+  gap: 12px;
+  margin: 0 16px;
+}
+.fd {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: var(--card);
+  border-radius: 26px;
+  padding: 16px 16px 14px;
+}
+.fdh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fdh b {
+  display: block;
+  font-size: 15px;
+}
+.fdh i {
+  font-style: normal;
+  font-size: 13px;
+  color: var(--ink2);
+}
+.fdt {
+  margin: 10px 0 10px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.fds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.fds i {
+  display: block;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--ink2);
+}
+.fds b {
+  font: 700 18px var(--rd);
+  white-space: nowrap;
+}
+.fdm {
+  margin-top: 12px;
+  height: 150px;
+  border-radius: 18px;
+  background: var(--fill2);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.fdm svg {
+  width: 100%;
+  height: 100%;
+}
+.fdm .crs svg {
+  width: 130px;
+  height: 130px;
+}

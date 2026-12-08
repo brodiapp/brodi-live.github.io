@@ -5,28 +5,45 @@ import { $, $$ } from '../lib/dom.js';
 import { fCode, fK, fP, fT } from '../lib/format.js';
 import { decPoly } from '../lib/polyline.js';
 import { genCode } from '../lib/crypto.js';
-import { lastP, paceAvg, predict } from '../domain/runner.js';
+import { lastP, movingPace, movingTime, paceAvg, predict } from '../domain/runner.js';
 import { runtime } from '../state/runtime.js';
 import { S, save } from '../state/store.js';
 import { FREE, goalFor, race } from '../state/races.js';
 import { byId, meNow } from '../state/selectors.js';
 import { rotate } from '../services/keys.js';
-import { begin, canClaim, discardRun, finishRun, getPos } from '../services/recorder.js';
-import { push, resetRun } from '../services/sync.js';
-import { accept, askAccess, sendCheer } from '../services/social.js';
+import { begin, canClaim, discardRun, finishRun, getPos, pauseRun, resumeRun } from '../services/recorder.js';
+import { loadEntry, push, resetRun } from '../services/sync.js';
+import { removeRun } from '../state/history.js';
+import { accept, askAccess } from '../services/social.js';
+import { unlockAudio } from '../services/voice.js';
 import { addRace } from '../services/catalog.js';
 import { connectStrava, stravaRuns } from '../services/strava.js';
-import { copy, ov, sheet, toast } from './components/overlay.js';
-import { CHEERS, shareURL } from './present.js';
+import { clearToast, copy, ov, sheet, toast } from './components/overlay.js';
+import { shareURL } from './present.js';
 import { stageUpdate, trkOpen, views } from './views.js';
 import { renderHoy } from './screens/home.js';
 import { vivoBody } from './screens/live.js';
 import { carList, chooseRace, pickRace, stravaRoutes } from './screens/races.js';
 import { renderPer } from './screens/profile.js';
 import { closeTrk, openCourse, openRunner, renderTrk, setMode, upcoming } from './screens/tracker.js';
-import { goalSheet, shareSheet, startSheet } from './sheets.js';
+import { goalSheet, parseTime, shareSheet, startSheet } from './sheets.js';
 import { countdown, startRun } from './flows/start.js';
-import { setTab } from './app.js';
+import {
+  cheer,
+  composeText,
+  composeVoice,
+  inbox,
+  recAgain,
+  recCancel,
+  recPlay,
+  recSend,
+  recStart,
+  recStop,
+  replayMsg,
+  sendText,
+  suggest,
+} from './flows/messages.js';
+import { refresh, setTab } from './app.js';
 
 export const ACT = {
   tab: (a, id) => {
@@ -41,10 +58,12 @@ export const ACT = {
   back: () => closeTrk(),
   fab: () => startSheet(),
   start: () => {
+    unlockAudio();
     if (trkOpen()) closeTrk(true);
     startRun('race');
   },
   go: (a, id) => {
+    unlockAudio();
     ov('');
     if (trkOpen()) closeTrk(true);
     if (id.endsWith('!')) {
@@ -107,11 +126,31 @@ export const ACT = {
     toast('¡En carrera!');
   },
   ovx: () => {
+    recCancel();
     ov('');
     if (!trkOpen() && S.tab === 'hoy') renderHoy();
   },
   share: () => shareSheet(),
-  goal: () => goalSheet(),
+  goal: (a, id) => goalSheet(id || S.raceId),
+  goalSave: () => {
+    const inp = $('#gtime'),
+      t = inp && parseTime(inp.value);
+    if (!t) return;
+    S.goals[inp.dataset.id] = t;
+    save();
+    push();
+    ov('');
+    toast('Liebre a ' + fT(t));
+    refresh();
+  },
+  goalOff: () => {
+    const inp = $('#gtime');
+    if (inp) delete S.goals[inp.dataset.id];
+    save();
+    push();
+    ov('');
+    refresh();
+  },
   vis: (a, id) => {
     const o = { public: 2, link: 1, friends: 0 };
     if (o[id] < o[S.vis]) rotate();
@@ -170,16 +209,39 @@ export const ACT = {
     renderPer();
   },
   ask: (a, id) => askAccess(id),
-  cheer: (a, id) =>
-    sheet(
-      'Animar',
-      'Le suena en el móvil al momento.',
-      CHEERS.map((m) => ({ t: m, act: 'sendCheer', id: id + '|' + m })),
-    ),
-  sendCheer: (a, id) => {
-    ov('');
-    const i = id.indexOf('|');
-    sendCheer(id.slice(0, i), id.slice(i + 1));
+  cheer: (a, id) => {
+    a.classList.add('sent');
+    setTimeout(() => a.classList.remove('sent'), 900);
+    cheer(id);
+  },
+  msg: (a, id) => composeText(id),
+  sugText: (a, id) => suggest(id),
+  sendText: (a, id) => sendText(id),
+  voice: (a, id) => composeVoice(id),
+  recStart: () => recStart(),
+  recStop: () => recStop(),
+  recPlay: () => recPlay(),
+  recAgain: () => recAgain(),
+  recSend: () => recSend(),
+  inbox: () => {
+    unlockAudio();
+    inbox();
+    if (trkOpen()) renderTrk();
+  },
+  replay: (a, id) => {
+    unlockAudio();
+    replayMsg(id);
+  },
+  pause: () => {
+    pauseRun();
+    S.trk.sig = '';
+    renderTrk();
+  },
+  resume: () => {
+    unlockAudio();
+    resumeRun();
+    S.trk.sig = '';
+    renderTrk();
   },
   alert: (a, id) => {
     if (S.alerts[id]) delete S.alerts[id];
@@ -202,33 +264,44 @@ export const ACT = {
       toast(`Te aviso 3 min antes de ${nx.n}`);
     }
   },
-  copySum: () => {
-    const rn = meNow();
+  copySum: (a, id) => {
+    const rn = id ? byId(id) : meNow();
     if (!rn) return;
     const r = race(rn.raceId) || FREE,
-      l = lastP(rn);
-    copy(`${r.name} · ${fK(l.d, 2)} km en ${fT(l.t)} · ${fP(paceAvg(rn))} /km`, 'Resumen copiado');
+      l = lastP(rn),
+      p = rn.free ? movingPace(rn) : paceAvg(rn);
+    copy(`${r.free ? 'Salida' : r.name} · ${fK(l.d, 2)} km en ${fT(rn.free ? movingTime(rn) : l.t)} · ${fP(p)} /km · Brodi`, 'Resumen copiado');
   },
-  gadj: (a, id) => {
-    S.goals[S.raceId] = Math.max(600, goalFor(S.raceId) + +id);
-    save();
-    push();
-    goalSheet();
+  delHist: (a, id) =>
+    sheet('¿Borrar esta actividad?', 'Se borra solo de este móvil.', [{ t: 'Borrar actividad', act: 'delHistOk', id, cls: 'red' }]),
+  delHistOk: (a, id) => {
+    ov('');
+    removeRun(String(id).slice(2));
+    closeTrk();
+    refresh();
+  },
+  openFeed: async (a, id) => {
+    if (runtime.remote[a.dataset.rid] && runtime.remote[a.dataset.rid].entry === id) return openRunner(a.dataset.rid);
+    toast('Cargando…', 8000);
+    const rn = await loadEntry(id);
+    clearToast();
+    if (rn) openRunner(rn.id);
+    else toast('No se pudo abrir');
   },
   strat: (a, id) => {
     S.strat = id;
     save();
     push();
-    goalSheet();
+    $$('#ov .mini-seg button').forEach((b) => b.classList.toggle('on', b.dataset.id === id));
+    const i = $('#ov .hare-s .row .tx i');
+    if (i) i.textContent = id === 'neg' ? 'Segunda mitad más rápida' : 'El mismo ritmo todo el recorrido';
   },
   usePred: () => {
-    const p = predict(S.pb);
-    if (p) {
-      S.goals[S.raceId] = Math.round((p.lo + p.hi) / 2 / 60) * 60;
-      save();
-      push();
-      goalSheet();
-    }
+    const p = predict(S.pb),
+      inp = $('#gtime');
+    if (!p || !inp) return;
+    inp.value = fT(Math.round((p.lo + p.hi) / 2 / 60) * 60);
+    inp.dispatchEvent(new Event('input'));
   },
   strava: () => {
     S.strava
@@ -258,6 +331,17 @@ export const ACT = {
     $$('#kchips .chip').forEach((c) => c.classList.toggle('on', c.dataset.id === id));
     carList();
   },
+  region: (a, id) => {
+    S.region = id;
+    const sc = $('#rchips');
+    sc.style.setProperty('--i', ['all', 'es', 'eu', 'world'].indexOf(id));
+    $$('#rchips button').forEach((c) => c.classList.toggle('on', c.dataset.id === id));
+    carList();
+  },
+  calJump: (a, id) => {
+    const el = document.getElementById('m-' + id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
   vchip: (a, id) => {
     S.vivo = id;
     S.focus = null;
@@ -265,6 +349,13 @@ export const ACT = {
     stageUpdate();
     if (views.stage) views.stage.fit();
     if (views.vivoMap) views.vivoMap.fit();
+  },
+  vscope: (a, id) => {
+    S.vscope = id;
+    S.vivo = null;
+    S.focus = null;
+    vivoBody();
+    stageUpdate();
   },
   vseg: (a, id) => {
     S.vseg = +id;

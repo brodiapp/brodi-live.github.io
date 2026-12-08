@@ -51,4 +51,5 @@ export const VLC_ROW = {
   kind: 'marathon',
   dist_m: 42195,
   date: '2026-12-06',
+  meta: { last: '2026-12-06' },
 };

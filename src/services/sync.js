@@ -1,12 +1,16 @@
 /**
  * Sincronización: sube tu carrera cifrada y descarga la de quienes sigues.
  */
+import { lastP, movingTime } from '../domain/runner.js';
+import { encPoly } from '../lib/polyline.js';
+import { simplify } from '../lib/geo.js';
+import { receive } from './inbox.js';
 import { SIM } from '../config.js';
 import { ui } from '../ports.js';
 import { aes, seal, ub64, unseal } from '../lib/crypto.js';
 import { runtime } from '../state/runtime.js';
 import { S, myName, save } from '../state/store.js';
-import { goalFor, race } from '../state/races.js';
+import { race } from '../state/races.js';
 import { codeHash, codeKey, idKeys, shared } from './keys.js';
 import { profiles } from './backend.js';
 import { ensureRace } from './catalog.js';
@@ -21,7 +25,8 @@ const PC = {};
 
 export const FM = {};
 
-const entryKey = () => (S.me ? S.me.raceId : S.raceId);
+/** Una entrada por carrera; en modo libre, una por salida (para que el historial de tus amigos no se pise). */
+const entryKey = () => (S.me ? (S.me.raceId === 'free' ? 'free:' + S.me.run : S.me.raceId) : S.raceId);
 
 export async function resetRun() {
   try {
@@ -73,8 +78,15 @@ export async function push() {
       open_key: S.vis === 'public' ? S.rk : null,
       link_key: S.vis !== 'friends' ? await seal(await codeKey(S.code), ub64(S.rk)) : null,
       state: hidden ? 'hidden' : m ? (m.done ? 'done' : m.pre ? 'pre' : 'run') : 'pre',
-      goal_s: Math.round(goalFor(rid)),
-      strategy: JSON.stringify({ s: S.strat, x: m && m.sim ? SIM : 1, r: m ? m.run : 0, dnf: m && m.dnf ? 1 : 0 }),
+      goal_s: S.goals[rid] ? Math.round(S.goals[rid]) : 0,
+      strategy: JSON.stringify({
+        s: S.strat,
+        x: m && m.sim ? SIM : 1,
+        r: m ? m.run : 0,
+        dnf: m && m.dnf ? 1 : 0,
+        p: m && !m.done && m.pausedAt ? m.pausedAt : 0,
+        ...(m && m.done && !m.sim ? { sum: await seal(K, JSON.stringify(summaryOf(m))) } : {}),
+      }),
       started_at: m && !m.pre ? new Date(m.start).toISOString() : null,
       updated_at: new Date().toISOString(),
     };
@@ -103,6 +115,8 @@ export async function push() {
           o.la = +p.la.toFixed(5);
           o.lo = +p.lo.toFixed(5);
         }
+        if (p.al != null) o.al = p.al;
+        if (p.b) o.b = 1;
         rows.push({ entry_id: data.id, seq: i, t_s: p.t, box: await seal(K, JSON.stringify(o)) });
       }
       let bad = false;
@@ -164,6 +178,124 @@ export async function loadMine() {
   S.friends = fr;
 }
 
+/** Clave para leer la carrera de otro: pública, de amigo (envuelta para mí) o por código. null si no tengo acceso. */
+async function keyFor(e, p, code, myF) {
+  try {
+    if (e.open_key) return await aes(ub64(e.open_key));
+    if (myF[e.runner_id] && myF[e.runner_id].wrapped_key && p.pubkey)
+      return await aes(await unseal(await shared(p.pubkey), myF[e.runner_id].wrapped_key, true));
+    if (e.link_key && code) return await aes(await unseal(await codeKey(code), e.link_key, true));
+  } catch (x) {}
+  return null;
+}
+
+/** Resumen cifrado que se guarda al terminar: lo que ven tus amigos en su feed. */
+function summaryOf(m) {
+  const l = lastP(m),
+    track = m.pings.filter((p) => p.la != null).map((p) => [p.la, p.lo]);
+  return {
+    d: Math.round(l.d),
+    t: Math.round(l.t),
+    mv: Math.round(movingTime(m)),
+    st: m.start,
+    end: m.doneAt || Date.now(),
+    dnf: m.dnf ? 1 : 0,
+    tr: track.length > 1 ? encPoly(simplify(track, 8).slice(0, 400)) : '',
+  };
+}
+
+const FC = {};
+/** Feed: actividades terminadas o en curso de quien sigues, con su resumen descifrado. */
+async function feedOf(list, pr, metas, myF) {
+  const out = [];
+  for (const e of list) {
+    let meta = {};
+    try {
+      meta = JSON.parse(e.strategy) || {};
+    } catch (x) {}
+    if (!meta.sum && e.state === 'done') continue;
+    const p = pr[e.runner_id] || {},
+      code = (metas.find((m) => m.runner_id === e.runner_id) || {}).code;
+    let sum = FC[e.id + e.updated_at];
+    if (!sum && meta.sum) {
+      const K = await keyFor(e, p, code, myF);
+      if (!K) continue;
+      try {
+        sum = FC[e.id + e.updated_at] = JSON.parse(await unseal(K, meta.sum));
+      } catch (x) {
+        continue;
+      }
+    }
+    const free = String(e.race_id).startsWith('free');
+    out.push({
+      eid: e.id,
+      rid: e.runner_id,
+      name: p.display_name || 'Corredor',
+      avatar: p.avatar_url || null,
+      raceId: free ? 'free' : e.race_id,
+      free,
+      live: e.state === 'run',
+      sum: sum || null,
+      at: sum ? sum.end : Date.parse(e.updated_at),
+    });
+  }
+  return out.sort((a, b) => b.at - a.at);
+}
+
+/** Abre en detalle una actividad pasada de alguien a quien sigues: descarga y descifra sus puntos. */
+export async function loadEntry(eid) {
+  const key = 'e:' + eid;
+  if (runtime.archive[key]) return runtime.archive[key];
+  const { data: e } = await runtime.sb.from('entries').select('*').eq('id', eid).maybeSingle();
+  if (!e) return null;
+  const pr = await profiles([e.runner_id]),
+    p = pr[e.runner_id] || {},
+    code = S.follows.find((c) => FM[c] && FM[c].rows.some((x) => x.runner_id === e.runner_id)),
+    { data: f } = await runtime.sb.from('follows').select('runner_id,status,wrapped_key').eq('follower_id', runtime.myId),
+    myF = {};
+  for (const x of f || []) myF[x.runner_id] = x;
+  const K = await keyFor(e, p, code, myF);
+  if (!K) return null;
+  let meta = {};
+  try {
+    meta = JSON.parse(e.strategy) || {};
+  } catch (x) {}
+  const P = [];
+  for (let seq = -1, pg = 0; pg < 20; pg++) {
+    const { data: pp } = await runtime.sb.from('pings').select('seq,t_s,box').eq('entry_id', eid).gt('seq', seq).order('seq').limit(1000);
+    for (const q of pp || []) {
+      seq = Math.max(seq, q.seq);
+      try {
+        const o = JSON.parse(await unseal(K, q.box));
+        if (o.r === meta.r) P[q.seq] = { t: q.t_s, d: o.d, ...(o.la != null ? { la: o.la, lo: o.lo } : {}), ...(o.al != null ? { al: o.al } : {}), ...(o.b ? { b: 1 } : {}) };
+      } catch (x) {}
+    }
+    if (!pp || pp.length < 1000) break;
+  }
+  const free = String(e.race_id).startsWith('free');
+  if (!free && !race(e.race_id)) await ensureRace(e.race_id);
+  return (runtime.archive[key] = {
+    id: key,
+    name: p.display_name || 'Corredor',
+    avatar: p.avatar_url || null,
+    raceId: free ? 'free' : e.race_id,
+    free,
+    goal: e.goal_s || 0,
+    strat: meta.s || 'even',
+    start: e.started_at ? Date.parse(e.started_at) : 0,
+    speed: 1,
+    pings: P.filter(Boolean),
+    end: Date.parse(e.updated_at),
+    done: true,
+    dnf: !!meta.dnf,
+    pre: false,
+    vis: e.visibility,
+    pk: p.pubkey,
+    entry: e.id,
+    mine: true,
+  });
+}
+
 /* trae a quien sigo, a los públicos y mis solicitudes */
 export async function sync() {
   if (!runtime.sb || !runtime.myId || syncing) return;
@@ -206,20 +338,13 @@ export async function sync() {
       if (!c || rank(e) > rank(c) || (rank(e) === rank(c) && e.updated_at > c.updated_at)) best[e.runner_id] = e;
     }
     const pr = await profiles(Object.keys(best).concat(metas.map((m) => m.runner_id))),
+      feedE = (a.data || []).filter((e) => e.runner_id !== runtime.myId && (e.state === 'done' || e.state === 'run') && age(e) < 14 * 864e5),
       n = {},
       lk = {};
     for (const e of Object.values(best)) {
       const p = pr[e.runner_id] || {},
         code = (metas.find((m) => m.runner_id === e.runner_id) || {}).code;
-      let K = null;
-      try {
-        if (e.open_key) K = await aes(ub64(e.open_key));
-        if (!K && myF[e.runner_id] && myF[e.runner_id].wrapped_key && p.pubkey)
-          K = await aes(await unseal(await shared(p.pubkey), myF[e.runner_id].wrapped_key, true));
-        if (!K && e.link_key && code) K = await aes(await unseal(await codeKey(code), e.link_key, true));
-      } catch (x) {
-        K = null;
-      }
+      const K = await keyFor(e, p, code, myF);
       if (!K) continue;
       let meta = {};
       try {
@@ -241,7 +366,14 @@ export async function sync() {
           for (const q of pp || []) {
             try {
               const o = JSON.parse(await unseal(K, q.box));
-              if (o.r === meta.r) c.P[q.seq] = { t: q.t_s, d: o.d, ...(o.la != null ? { la: o.la, lo: o.lo } : {}) };
+              if (o.r === meta.r)
+                c.P[q.seq] = {
+                  t: q.t_s,
+                  d: o.d,
+                  ...(o.la != null ? { la: o.la, lo: o.lo } : {}),
+                  ...(o.al != null ? { al: o.al } : {}),
+                  ...(o.b ? { b: 1 } : {}),
+                };
             } catch (x) {}
             c.seq = Math.max(c.seq, q.seq);
           }
@@ -249,7 +381,7 @@ export async function sync() {
         }
       }
       const pings = c.P.filter(Boolean),
-        free = e.race_id === 'free';
+        free = String(e.race_id).startsWith('free');
       if (!free && !race(e.race_id)) {
         ensureRace(e.race_id);
         continue;
@@ -257,11 +389,13 @@ export async function sync() {
       n[e.runner_id] = {
         id: e.runner_id,
         name: p.display_name || 'Corredor',
-        raceId: e.race_id,
+        raceId: free ? 'free' : e.race_id,
         free,
-        goal: e.goal_s || 3600,
+        goal: e.goal_s || 0,
         strat: meta.s || 'even',
         start: e.started_at ? Date.parse(e.started_at) : 0,
+        pausedAt: meta.p || null,
+        avatar: p.avatar_url || null,
         speed: meta.x || 1,
         sim: (meta.x || 1) > 1,
         pings,
@@ -286,8 +420,9 @@ export async function sync() {
     }
     runtime.remote = n;
     runtime.locked = Object.values(lk);
+    runtime.feed = await feedOf(feedE, pr, metas, myF);
     await loadMine();
-    const eid = S.me && S.entries[S.me.raceId];
+    const eid = S.me && S.entries[entryKey()];
     if (eid) {
       const { data: ch } = await runtime.sb
         .from('cheers')
@@ -300,8 +435,7 @@ export async function sync() {
         const p = (await profiles([x.from_id]))[x.from_id];
         if (!p || !p.pubkey) continue;
         try {
-          const o = JSON.parse(await unseal(await shared(p.pubkey), x.box));
-          cheerIn((o.a ? o.a + ': ' : '') + o.m);
+          receive(JSON.parse(await unseal(await shared(p.pubkey), x.box)), p, x.created_at);
         } catch (e) {}
       }
     }
@@ -315,11 +449,3 @@ export async function sync() {
   ui.refresh(true);
 }
 
-export function cheerIn(msg) {
-  ui.toast(msg, 5000);
-  try {
-    const u = new SpeechSynthesisUtterance(msg);
-    u.lang = 'es-ES';
-    speechSynthesis.speak(u);
-  } catch (e) {}
-}

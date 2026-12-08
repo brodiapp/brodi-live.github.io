@@ -167,3 +167,6 @@ do $$ begin
     create policy races_delete on races for delete using (created_by = auth.uid());
   end if;
 end $$;
+
+-- v3 · Foto de perfil de Strava
+alter table profiles add column if not exists avatar_url text;

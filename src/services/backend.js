@@ -34,7 +34,7 @@ export async function initBackend() {
 export async function profiles(ids, fresh) {
   const miss = [...new Set(ids)].filter((i) => i && (fresh || !PR[i]));
   if (miss.length) {
-    const { data } = await runtime.sb.from('profiles').select('id,display_name,pubkey,strava_id').in('id', miss);
+    const { data } = await runtime.sb.from('profiles').select('*').in('id', miss);
     for (const p of data || []) PR[p.id] = p;
   }
   const o = {};
@@ -42,9 +42,13 @@ export async function profiles(ids, fresh) {
   return o;
 }
 
-export async function fn(body) {
+/** Llama a una función del servidor (Supabase Edge Function). */
+export async function invoke(name, body) {
   if (!runtime.sb) throw new Error('offline');
-  const { data, error } = await runtime.sb.functions.invoke('strava', { body });
+  const { data, error } = await runtime.sb.functions.invoke(name, { body });
   if (error) throw error;
   return data;
 }
+
+/** Función de servidor de Strava. */
+export const fn = (body) => invoke('strava', body);

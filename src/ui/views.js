@@ -4,7 +4,7 @@
 import { $ } from '../lib/dom.js';
 import { S } from '../state/store.js';
 import { race } from '../state/races.js';
-import { runners } from '../state/selectors.js';
+import { runners, scene } from '../state/selectors.js';
 import { runtime } from '../state/runtime.js';
 import { running } from '../services/recorder.js';
 import { MapV } from './components/mapview.js';
@@ -33,7 +33,7 @@ export function stageUpdate() {
     r = race(rid),
     focus = trkOpen() ? S.trk.rid : S.tab === 'vivo' ? S.focus : S.me ? 'me' : null;
   views.stage.setRace(r && r.pts ? r : null);
-  const list = runners().filter((x) => x.raceId === rid);
+  const list = trkOpen() ? scene(rid, S.trk.rid) : runners().filter((x) => x.raceId === rid);
   views.stage.update(list, focus, fixFor(list));
 }
 

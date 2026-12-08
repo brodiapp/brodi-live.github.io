@@ -39,13 +39,16 @@ export const S = {
   sentSeq: st.sentSeq || 0,
   stravaState: pick('stravaState', null),
   catalog: st.catalog || [],
+  inbox: st.inbox || [],
   recent: st.recent || [],
   profDirty: true,
   rekey: false,
   q: '',
   kind: 'all',
+  region: 'all',
   vivo: null,
   vseg: 0,
+  vscope: 'friends',
   focus: null,
   trk: { rid: null, raceId: null, mode: 0, follow: true },
 };
@@ -78,6 +81,7 @@ export const save = () =>
     sentSeq: S.sentSeq,
     stravaState: S.stravaState,
     catalog: S.catalog,
+    inbox: S.inbox,
     recent: S.recent,
   });
 

@@ -2,6 +2,7 @@
  * Grabación: GPS, cajón de salida, enganche al recorrido, meta automática, modo libre y prueba simulada.
  * No conoce la interfaz: avisa a través de `ports.ui`.
  */
+import { addRun } from '../state/history.js';
 import { INTV, SIM, SIMSTEP } from '../config.js';
 import { ui } from '../ports.js';
 import { clamp } from '../lib/math.js';
@@ -58,6 +59,7 @@ export function gpsStart() {
           lo: p.coords.longitude,
           acc: p.coords.accuracy || 30,
           sp: p.coords.speed,
+          al: p.coords.altitude != null && (p.coords.altitudeAccuracy || 99) < 40 ? Math.round(p.coords.altitude) : null,
           ts: Date.now(),
         }),
       () => {},
@@ -157,13 +159,22 @@ export function begin(mode, r, pos) {
 function onFix(f) {
   runtime.lastFix = f;
   const m = S.me;
-  if (!m || m.done || m.sim || f.acc > 120) return;
+  if (!m || m.done || m.sim || m.pausedAt || f.acc > 120) return;
   m.nogps = false;
   const t = (f.ts - m.start) / 1000;
   if (m.raceId === 'free') {
     const l = m.pings[m.pings.length - 1];
+    const al = f.al != null ? { al: f.al } : {};
     if (!l) {
-      m.pings.push({ t: Math.max(0, t), d: 0, la: f.la, lo: f.lo });
+      m.pings.push({ t: Math.max(0, t), d: 0, la: f.la, lo: f.lo, ...al });
+      save();
+      push();
+      return;
+    }
+    /* tras una pausa, el primer punto vuelve a anclar la ruta sin sumar lo que te hayas movido en pausa */
+    if (m.gap || l.la == null) {
+      m.gap = false;
+      m.pings.push({ t: Math.max(t, l.t + 0.1), d: l.d, la: f.la, lo: f.lo, b: 1, ...al });
       save();
       push();
       return;
@@ -174,10 +185,15 @@ function onFix(f) {
     /* Con buena señal cuenta pasos de 3 m; con señal mala exige más para no sumar el ruido del GPS. */
     const moved = f.acc <= 20 ? dist >= Math.max(3, f.acc * 0.25) : f.acc <= 50 ? dist >= f.acc * 0.6 : dist >= f.acc;
     if (moved || (dt >= 20 && dist >= Math.max(8, f.acc * 0.5))) {
-      m.pings.push({ t, d: l.d + dist, la: f.la, lo: f.lo });
+      m.pings.push({ t, d: l.d + dist, la: f.la, lo: f.lo, ...al });
       runtime.cur = null;
       if (m.pings.length % 5 === 0) save();
       if (m.pings.length - S.sentSeq >= 5) push();
+    } else if (dt >= 30) {
+      /* parado: un punto cada 30 s sin sumar distancia, para que quien te sigue sepa que hay señal */
+      m.pings.push({ t, d: l.d, la: l.la, lo: l.lo, ...al });
+      runtime.cur = null;
+      push();
     } else runtime.cur = { t, d: l.d, la: l.la, lo: l.lo };
     return;
   }
@@ -262,6 +278,10 @@ export function simStep() {
 export function finishRun(kind) {
   const m = S.me;
   if (!m || m.done) return;
+  if (m.pausedAt) {
+    m.start += Date.now() - m.pausedAt;
+    m.pausedAt = null;
+  }
   const r = race(m.raceId),
     t = ((Date.now() - m.start) / 1000) * (m.sim ? SIM : 1);
   if (m.pre) {
@@ -279,6 +299,7 @@ export function finishRun(kind) {
   runtime.cur = null;
   m.done = true;
   m.doneAt = Date.now();
+  if (!m.sim) addRun(m, { goal: S.goals[m.raceId] || 0, strat: S.strat });
   gpsStop();
   wakeOff();
   save();
@@ -305,3 +326,28 @@ document.addEventListener('visibilitychange', () => {
 });
 
 addEventListener('pagehide', () => save());
+
+/** Pausa (solo en modo libre): el reloj se para y no se suma distancia hasta reanudar. */
+export function pauseRun() {
+  const m = S.me;
+  if (!m || m.done || m.raceId !== 'free' || m.pausedAt) return;
+  m.pausedAt = Date.now();
+  runtime.cur = null;
+  gpsStop();
+  save();
+  push();
+  ui.toast('En pausa');
+}
+
+export function resumeRun() {
+  const m = S.me;
+  if (!m || m.done || !m.pausedAt) return;
+  m.start += Date.now() - m.pausedAt;
+  m.pausedAt = null;
+  m.gap = true;
+  if (!m.sim) gpsStart();
+  wakeOn();
+  save();
+  push();
+  ui.toast('Seguimos');
+}

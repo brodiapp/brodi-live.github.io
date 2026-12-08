@@ -1,76 +1,117 @@
 /**
- * Pantalla Inicio.
- *
- * Orden: lo que estás haciendo (carrera en curso) → tu próxima carrera o salir a correr →
- * amigos en directo → próximas carreras del catálogo → con quién compartes.
+ * Pantalla Inicio: saludo, salir a correr, tu carrera, amigos en directo y feed de actividad (tuya y de amigos).
  */
 import { $, esc } from '../../lib/dom.js';
-import { DAYS, MON, cap, fCode, fDay, fK, fP, fT, ini } from '../../lib/format.js';
+import { DAYS, MON, cap, fDay, fK, fP, fT, fWhen } from '../../lib/format.js';
+import { decPoly } from '../../lib/polyline.js';
 import { wave } from '../../domain/course.js';
 import { lastP, nowOf, paceNow, proj } from '../../domain/runner.js';
-import { S, myName } from '../../state/store.js';
+import { S, myName, myShort } from '../../state/store.js';
+import { runtime } from '../../state/runtime.js';
 import { FREE, goalFor, race } from '../../state/races.js';
+import { history } from '../../state/history.js';
 import { meNow, runners } from '../../state/selectors.js';
 import { pendingReqs } from '../../services/social.js';
 import { DESK } from '../env.js';
 import { I } from '../components/icons.js';
-import { av, lt, ringSVG } from '../components/widgets.js';
-import { STRAT, VIS, pillOf, rankList, rname, statusOf, subOf } from '../present.js';
+import { av, ringSVG, thumbSVG, trackSVG } from '../components/widgets.js';
+import { pillOf, rankList, statusOf, subOf } from '../present.js';
 import { mkMap, views } from '../views.js';
 import { raceRow, upcomingRaces } from './races.js';
+import { hareBtn } from './tracker.js';
 
-/** Tarjeta principal: tu carrera en curso, tu próxima carrera o salir a correr. */
+const myAvatar = () => (S.strava && S.strava.avatar) || null;
+
+/** Tarjeta principal: carrera en curso, tu próxima carrera o salir a correr. */
 function heroBody() {
   const m = meNow();
   if (m && !m.done) {
     const r = race(m.raceId) || FREE,
       pj = proj(m, r),
       l = lastP(m);
-    return `<h3>${esc(r.name)}</h3><div class="mt">${esc(statusOf(m))}</div>
-    <div class="kp"><div><b>${fK(l.d, l.d < 100000 ? 2 : 1)}</b>km</div><div><b>${m.pre ? '0:00' : fT(nowOf(m))}</b>tiempo</div><div><b>${fP(paceNow(m) || pj.p)}</b>min/km</div></div>
-    <div class="ha one"><button class="btn or" data-act="open" data-id="me">${I.run}Abrir</button></div>`;
+    return `<div class="hk">${pillOf(m)}<span>${esc(r.free ? 'Salida libre' : r.name)}</span></div>
+    <div class="kp"><div><b>${fK(l.d, l.d < 100000 ? 2 : 1)}</b>km</div><div><b>${m.pre ? '0:00' : fT(nowOf(m))}</b>tiempo</div><div><b>${fP(m.pausedAt ? 0 : paceNow(m) || (r.len ? pj.p : 0))}</b>min/km</div></div>
+    <div class="ha one"><button class="btn or" data-act="open" data-id="me">${I.run}Volver a tu carrera</button></div>`;
   }
-  const r = race(S.raceId);
-  if (!r)
-    return `<h3>Sal a correr</h3><div class="mt">Graba tu ruta y que tus amigos te sigan en directo.</div>
-    <div class="ha"><button class="btn or" data-act="go" data-id="free">${I.run}Correr ahora</button><button class="btn" data-act="tab" data-t="car">Elegir carrera</button></div>`;
+  return `<h3>¿Salimos?</h3><div class="mt">Graba tu ruta y que tus amigos te sigan en directo.</div>
+  <div class="ha"><button class="btn or" data-act="go" data-id="free">${I.run}Correr ahora</button><button class="btn" data-act="tab" data-t="car">${I.flag}Carrera</button></div>`;
+}
+
+/** Tu carrera elegida, en pequeño: cuenta atrás y liebre. */
+function raceCard() {
+  const r = race(S.raceId),
+    m = S.me;
+  if (!r || (m && !m.done)) return '';
   const g = goalFor(r.id),
     days = r.day != null ? Math.round((r.day - new Date().setHours(0, 0, 0, 0)) / 864e5) : null,
     w = wave(r, g),
-    cd = days == null || days < 0 ? null : days > 1 ? [days, 'días'] : [days ? 'Mañana' : 'Hoy', w ? 'salida ' + w[1] : ''];
-  return `<h3>${esc(r.name)}</h3><div class="mt">${[r.city, r.day != null && days >= 0 ? fDay(r.day) : '', fK(r.len, r.len % 1000 ? 1 : 0) + ' km'].filter(Boolean).map(esc).join(' · ')}</div>
-  <div class="kp">${cd ? `<div><b>${cd[0]}</b>${cd[1] || '&nbsp;'}</div>` : ''}<div><b>${fT(g)}</b>objetivo</div><div><b>${fP(g / r.len)}</b>min/km</div></div>
-  <div class="ha"><button class="btn or" data-act="start">${I.run}Empezar</button><button class="btn" data-act="course">Recorrido</button></div>`;
+    when = days == null || days < 0 ? '' : days > 1 ? `Faltan ${days} días` : days === 1 ? 'Mañana' : 'Hoy' + (w ? ' · salida ' + w[1] : '');
+  return `<div class="sec"><h2>Tu carrera</h2><button class="sa" data-act="tab" data-t="car">Cambiar</button></div>
+  <div class="rc"><button class="rch" data-act="course">${r.pts ? `<span class="thumb">${thumbSVG(r)}</span>` : ''}<div class="tx"><b>${esc(r.name)}</b><i>${[when, r.day != null ? fDay(r.day) : '', fK(r.len, r.len % 1000 ? 1 : 0) + ' km'].filter(Boolean).map(esc).join(' · ')}</i></div>${I.chev}</button>
+  <div class="rcf">${hareBtn(r)}<button class="btn sm or" data-act="start">Empezar</button></div></div>`;
+}
+
+/** Feed: tus actividades y las de quien sigues, la más reciente primero. */
+function feedItems() {
+  const mine = history().map((h) => ({
+      key: 'h:' + h.run,
+      act: 'open',
+      id: 'h:' + h.run,
+      name: myShort() === 'Tú' ? 'Tú' : myName(),
+      avatar: myAvatar(),
+      at: h.end,
+      raceId: h.raceId,
+      d: h.d,
+      t: h.raceId === 'free' ? h.mv || h.t : h.t,
+      dnf: h.dnf,
+      pts: h.pings.filter((p) => p.la != null).map((p) => [p.la, p.lo]),
+    })),
+    theirs = runtime.feed
+      .filter((f) => f.sum)
+      .map((f) => ({
+        key: 'e:' + f.eid,
+        act: 'openFeed',
+        id: f.eid,
+        rid: f.rid,
+        name: f.name,
+        avatar: f.avatar,
+        at: f.at,
+        raceId: f.raceId,
+        d: f.sum.d,
+        t: f.free ? f.sum.mv || f.sum.t : f.sum.t,
+        dnf: f.sum.dnf,
+        pts: f.sum.tr ? decPoly(f.sum.tr) : [],
+      }));
+  return [...mine, ...theirs].sort((a, b) => b.at - a.at).slice(0, 20);
+}
+
+function feedCard(x) {
+  const r = x.raceId === 'free' ? null : race(x.raceId),
+    map = x.pts.length > 1 ? trackSVG(x.pts, 320, 150) : r && r.pts ? `<span class="crs">${thumbSVG(r)}</span>` : '';
+  return `<button class="fd" data-act="${x.act}" data-id="${esc(x.id)}"${x.rid ? ` data-rid="${esc(x.rid)}"` : ''}>
+    <div class="fdh">${av(x.name, '', false, x.avatar)}<div class="tx"><b>${esc(x.name)}</b><i>${esc(fWhen(x.at))}</i></div></div>
+    <div class="fdt">${esc(r ? r.name : 'Salida a correr')}${x.dnf && r ? ' · parada antes de meta' : ''}</div>
+    <div class="fds"><div><i>Distancia</i><b class="num">${fK(x.d, 2)} km</b></div><div><i>${r ? 'Tiempo' : 'En movimiento'}</i><b class="num">${fT(x.t)}</b></div><div><i>Ritmo</i><b class="num">${x.d > 50 ? fP(x.t / x.d) : '–:––'} /km</b></div></div>
+    ${map ? `<div class="fdm">${map}</div>` : ''}
+  </button>`;
 }
 
 export function renderHoy() {
   const d = new Date(),
     m = S.me,
-    r = race(S.raceId),
     running = m && !m.done,
-    withMap = !DESK && (running ? !!(race(m.raceId) || {}).pts || m.raceId === 'free' : !!(r && r.pts)),
-    up = upcomingRaces(5).filter((x) => x.id !== S.raceId);
+    withMap = !DESK && running && (!!(race(m.raceId) || {}).pts || m.raceId === 'free'),
+    nm = myShort(),
+    up = upcomingRaces(3).filter((x) => x.id !== S.raceId),
+    feed = feedItems();
   $('#hoy').innerHTML =
-    lt(
-      'Brodi',
-      `${cap(DAYS[d.getDay()])}, ${d.getDate()} ${MON[d.getMonth()]}`,
-      `<button class="av" data-act="tab" data-t="per" aria-label="Perfil">${esc(ini(myName()))}</button>`,
-    ) +
+    `<div class="lt hello"><div><small>${cap(DAYS[d.getDay()])}, ${d.getDate()} de ${MON[d.getMonth()]}</small><h1>${nm === 'Tú' ? 'Hola' : 'Hola, ' + esc(nm)}</h1></div><button class="avb" data-act="tab" data-t="per" aria-label="Perfil">${av(myName(), '', false, myAvatar())}${pendingReqs().length ? '<em></em>' : ''}</button></div>` +
     `<div class="hero${withMap ? '' : ' plain'}">${withMap ? '<div class="mp" id="hmap"></div>' : ''}<div class="bd" id="hbody">${heroBody()}</div></div>
-    ${
-      r && !running
-        ? `<div class="grp gap">
-      <button class="row" data-act="goal"><span class="ic">${I.target}</span><div class="tx"><b>Objetivo ${fT(goalFor(S.raceId))}</b><i>Ritmo ${STRAT[S.strat].toLowerCase()}</i></div>${I.chev}</button>
-      <button class="row" data-act="go" data-id="free"><span class="ic">${I.free}</span><div class="tx"><b>Correr libre</b><i>Sin recorrido: tu ruta, ritmos y vueltas</i></div>${I.chev}</button>
-      <button class="row" data-act="tab" data-t="car"><span class="ic">${I.swap}</span><div class="tx"><b>Cambiar de carrera</b><i>Maratones, medias, 10K y ultras</i></div>${I.chev}</button>
-    </div>`
-        : ''
-    }
-    ${m && m.done ? `<div class="grp gap"><button class="row" data-act="open" data-id="me"><span class="ic">${I.flag}</span><div class="tx"><b>${esc(rname(m.raceId))} · ${fT(lastP(m).t)}</b><i>Tu última salida · ver resumen</i></div>${I.chev}</button></div>` : ''}
-    <div class="sec"><h2>Amigos en directo</h2><span id="livecount"></span></div><div id="rail"></div>
-    ${up.length ? `<div class="sec"><h2>Próximas carreras</h2><button class="sa" data-act="tab" data-t="car">Ver todas</button></div><div class="grp">${up.map(raceRow).join('')}</div>` : ''}
-    <div class="sec"><h2>Compartir</h2></div>
-    <div class="grp"><button class="row" data-act="share"><span class="ic">${VIS[S.vis][1]}</span><div class="tx"><b>${S.live ? 'Te ven: ' + VIS[S.vis][0].toLowerCase() : 'No compartes tu posición'}</b><i class="num">Tu código ${fCode(S.code)}</i></div><span id="reqpill">${pendingReqs().length ? `<span class="pill live plain">${pendingReqs().length}</span>` : ''}</span>${I.chev}</button></div>`;
+    ${raceCard()}
+    <div id="livewrap"><div class="sec"><h2>En directo</h2><span id="livecount"></span></div><div id="rail"></div></div>
+    <div class="sec"><h2>Actividad</h2></div>
+    ${feed.length ? `<div class="feed">${feed.map(feedCard).join('')}</div>` : `<div class="grp"><div class="empty"><b>Aún no hay actividad</b>Tus salidas y las de tus amigos aparecerán aquí. Sigue a alguien desde En vivo con su código.</div></div>`}
+    ${up.length ? `<div class="sec"><h2>Próximas carreras</h2><button class="sa" data-act="tab" data-t="car">Calendario</button></div><div class="grp">${up.map(raceRow).join('')}</div>` : ''}`;
   if (views.heroMap) {
     views.heroMap.destroy();
     views.heroMap = null;
@@ -89,17 +130,16 @@ export function tickHoy() {
     views.heroMap.setRace(r && r.pts ? r : null);
     views.heroMap.update(m && !m.done ? [m] : [], 'me');
   }
-  const L = rankList(runners().filter((x) => !x.me)),
+  const L = rankList(runners().filter((x) => !x.me && !x.done)),
     el = $('#rail');
+  $('#livewrap').style.display = L.length ? '' : 'none';
   el.innerHTML = L.length
     ? `<div class="rail">${L.map((rn) => {
         const r = race(rn.raceId) || FREE,
           pj = proj(rn, r),
           l = lastP(rn);
-        return `<button class="fc" data-act="open" data-id="${esc(rn.id)}"><div class="top">${av(rn.name)}${r.len ? ringSVG(l.d / r.len, 40, 4, rn.done ? 'var(--route)' : 'var(--acc)') : pillOf(rn)}</div><b>${esc(rn.name)}</b><i>${esc(subOf(rn, r, pj))}</i><div class="pj num">${rn.pre ? '—' : r.len ? fT(pj.fin) : fK(l.d) + ' km'}</div><i>${esc(rn.free ? 'corriendo libre' : rn.done ? r.name : 'meta estimada')}</i></button>`;
+        return `<button class="fc" data-act="open" data-id="${esc(rn.id)}"><div class="top">${av(rn.name, '', false, rn.avatar)}${r.len ? ringSVG(l.d / r.len, 40, 4, 'var(--acc)') : pillOf(rn)}</div><b>${esc(rn.name)}</b><i>${esc(subOf(rn, r, pj))}</i><div class="pj num">${rn.pre ? '—' : r.len ? fT(pj.fin) : fK(l.d) + ' km'}</div><i>${esc(rn.free ? statusOf(rn) : 'meta estimada')}</i></button>`;
       }).join('')}</div>`
-    : `<div class="grp"><button class="row" data-act="tab" data-t="vivo"><span class="ic">${I.ppl}</span><div class="tx"><b>Seguir a alguien</b><i>Con su código o su enlace</i></div>${I.chev}</button></div>`;
+    : '';
   $('#livecount').textContent = L.length || '';
-  const rp = $('#reqpill');
-  if (rp) rp.innerHTML = pendingReqs().length ? `<span class="pill live plain">${pendingReqs().length}</span>` : '';
 }
