@@ -226,13 +226,15 @@ function stravaHTML(rn, r) {
     full = sp.filter((s) => !s.partial),
     best = full.reduce((a, s) => (!a || s.pace < a.pace ? s : a), null),
     hasAlt = sp.some((s) => s.elev != null),
-    avgP = rn.free ? movingPace(rn) : paceAvg(rn),
-    mv = rn.free ? movingTime(rn) : l.t,
+    total = rn.free ? (rn.done ? l.t : nowOf(rn)) : l.t,
+    avgP = l.d > 50 ? total / l.d : 0,
+    mv = movingTime(rn),
     gain = elevGain(rn),
     fastest = Math.min(...sp.map((s) => s.pace).filter((p) => p > 0)),
     stat = (v, k) => `<div><b class="num">${v}</b><i>${k}</i></div>`;
-  let h = `<div class="stats">${stat(fK(l.d, 2) + ' km', 'Distancia')}${stat(fT(mv), rn.free ? 'En movimiento' : 'Tiempo')}${stat(fP(avgP) + ' /km', 'Ritmo medio')}${
-    rn.free ? stat(fT(rn.done ? l.t : nowOf(rn)), 'Tiempo total') : ''
+  /* Ritmo medio = tiempo total / distancia (lo que espera quien mira). El de movimiento va aparte, como en Strava. */
+  let h = `<div class="stats">${stat(fK(l.d, 2) + ' km', 'Distancia')}${stat(fT(total), 'Tiempo')}${stat(fP(avgP) + ' /km', 'Ritmo medio')}${
+    rn.free ? stat(fT(mv), 'En movimiento') + stat(fP(movingPace(rn)) + ' /km', 'Ritmo en mov.') : ''
   }${hasAlt ? stat(Math.round(gain) + ' m', 'Desnivel') : ''}${best ? stat(fP(best.pace) + ' /km', 'Mejor km') : ''}</div>`;
   h += lapsHTML(rn);
   h += `<div class="sec${rn.free && laps(rn).length ? '' : ' first'}"><h2>Parciales</h2></div>`;
@@ -272,7 +274,7 @@ function summaryHTML(rn, r) {
     fin = r.len && !rn.dnf,
     hasGoal = !!rn.goal;
   return `<div class="ph"><small>${fin ? 'Tiempo final' : 'Tiempo'}</small><b>${fT(l.t)}</b><i>${fin && hasGoal ? `<span class="${l.t <= rn.goal ? 'good' : ''}">${fD(l.t - rn.goal)} vs liebre</span>` : fK(l.d, 2) + ' km'}</i></div>
-  <div class="grp"><div class="row"><div class="tx"><b>Ritmo medio</b>${rn.free ? '<i>En movimiento</i>' : ''}</div><div class="rt num">${fP(rn.free ? movingPace(rn) : paceAvg(rn))} /km</div></div>${rn.free ? `<div class="row"><div class="tx"><b>Tiempo en movimiento</b></div><div class="rt num">${fT(movingTime(rn))}</div></div>` : ''}${fin && th != null ? `<div class="row"><div class="tx"><b>1ª mitad</b></div><div class="rt num">${fT(th)}</div></div><div class="row"><div class="tx"><b>2ª mitad</b></div><div class="rt num">${fT(l.t - th)} · ${fD(l.t - 2 * th)}</div></div>` : ''}${best ? `<div class="row"><div class="tx"><b>Mejor km</b></div><div class="rt num">Km ${Math.round(best.m / 1000)} · ${fP(best.split / best.dist)}</div></div>` : ''}</div>${rn.me && !DESK ? `<div class="act pad"><button class="btn sm" data-act="copySum">${I.share}Copiar resumen</button><span class="grow"></span><button class="btn sm or" data-act="newRun">Hecho</button></div>` : ''}`;
+  <div class="grp"><div class="row"><div class="tx"><b>Ritmo medio</b></div><div class="rt num">${fP(paceAvg(rn))} /km</div></div>${rn.free ? `<div class="row"><div class="tx"><b>En movimiento</b></div><div class="rt num">${fT(movingTime(rn))} · ${fP(movingPace(rn))} /km</div></div>` : ''}${fin && th != null ? `<div class="row"><div class="tx"><b>1ª mitad</b></div><div class="rt num">${fT(th)}</div></div><div class="row"><div class="tx"><b>2ª mitad</b></div><div class="rt num">${fT(l.t - th)} · ${fD(l.t - 2 * th)}</div></div>` : ''}${best ? `<div class="row"><div class="tx"><b>Mejor km</b></div><div class="rt num">Km ${Math.round(best.m / 1000)} · ${fP(best.split / best.dist)}</div></div>` : ''}</div>${rn.me && !DESK ? `<div class="act pad"><button class="btn sm" data-act="copySum">${I.share}Copiar resumen</button><span class="grow"></span><button class="btn sm or" data-act="newRun">Hecho</button></div>` : ''}`;
 }
 
 function projHTML(rn, r) {
