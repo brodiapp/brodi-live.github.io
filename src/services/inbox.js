@@ -5,7 +5,7 @@
 import { ui } from '../ports.js';
 import { S, save } from '../state/store.js';
 import { runtime } from '../state/runtime.js';
-import { playClip, playNow, say } from './voice.js';
+import { chime, playClip, playNow, say } from './voice.js';
 
 if (!runtime.inbox.length && S.inbox.length) runtime.inbox = S.inbox.slice();
 
@@ -36,6 +36,7 @@ export function receive(o, from, at) {
   S.unread = (S.unread || 0) + 1;
   save();
   ui.banner(msg);
+  chime();
   const blocked = () => ui.banner({ ...msg, blocked: true });
   if (msg.au) playClip(msg.au, msg.mt, '', blocked, msg.id);
   else say(spoken(msg), msg.id);

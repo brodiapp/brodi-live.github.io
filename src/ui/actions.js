@@ -26,6 +26,7 @@ import { vivoBody } from './screens/live.js';
 import { carList, chooseRace, pickRace, stravaRoutes } from './screens/races.js';
 import { renderPer } from './screens/profile.js';
 import { closeTrk, openCourse, openRunner, renderTrk, setMode, upcoming } from './screens/tracker.js';
+import { aidSheet } from './screens/aid.js';
 import { goalSheet, parseTime, shareSheet, startSheet } from './sheets.js';
 import { countdown, quickStart, startRun } from './flows/start.js';
 import {
@@ -338,6 +339,7 @@ export const ACT = {
     closeTrk();
     refresh();
   },
+  aidInfo: (a, id) => aidSheet(S.trk.rid ? byId(S.trk.rid) : null, race(S.trk.raceId), id),
   feedCheer: async (a, id) => {
     a.classList.add('sent', 'mine');
     const n = a.querySelector('.num');

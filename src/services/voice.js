@@ -10,10 +10,15 @@ const SILENT = 'data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AA
 let el = null,
   queue = Promise.resolve();
 
-let unlocked = false;
+let unlocked = false,
+  actx = null;
 
 /** Llamar dentro de un toque del usuario. Solo hace falta una vez por sesión. */
 export function unlockAudio() {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+  } catch (e) {}
   if (unlocked) return;
   unlocked = true;
   try {
@@ -321,4 +326,36 @@ export function micError(e) {
       : 'Permiso denegado. Permite el micrófono en el candado de la barra de direcciones';
   if (e && e.name === 'NotFoundError') return 'No hay micrófono disponible';
   return 'No se pudo usar el micrófono' + (e && e.name ? ' (' + e.name + ')' : '');
+}
+
+/**
+ * Aviso corto al llegar un mensaje: dos notas suaves (Web Audio, suena aunque el móvil esté en silencio
+ * si la sesión de audio lo permite) y vibración donde el navegador la tenga (Android; iPhone no la da en la web).
+ */
+export function chime() {
+  /* la voz espera a que acabe el aviso */
+  enqueue(() => new Promise((r) => setTimeout(r, 450)));
+  try {
+    navigator.vibrate && navigator.vibrate([70, 60, 70]);
+  } catch (e) {}
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime + 0.02;
+    [
+      [880, 0],
+      [1318.5, 0.13],
+    ].forEach(([f, d]) => {
+      const o = actx.createOscillator(),
+        g = actx.createGain();
+      o.type = 'sine';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t + d);
+      g.gain.exponentialRampToValueAtTime(0.35, t + d + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.32);
+      o.connect(g).connect(actx.destination);
+      o.start(t + d);
+      o.stop(t + d + 0.35);
+    });
+  } catch (e) {}
 }

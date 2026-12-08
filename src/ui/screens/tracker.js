@@ -34,6 +34,8 @@ import { av } from '../components/widgets.js';
 import { clockAt, pillOf, statusOf, visTag } from '../present.js';
 import { fixFor, mkMap, stageUpdate, trkOpen, views } from '../views.js';
 import { renderTab } from '../app.js';
+import { aidNext, aidSection } from './aid.js';
+import { hasAid } from '../../state/aid.js';
 
 function showTrk() {
   const T = S.trk,
@@ -109,7 +111,7 @@ export function setMode(m) {
 }
 
 const aidRow = (a, right) =>
-  `<div class="row sub"><span class="aid">${I.drop}</span><div class="tx"><b>Avituallamiento · km ${String(a[0]).replace('.', ',')}</b><i>${AIDTX[a[1]] || ''}</i></div>${right ? `<div class="rt num">${right}</div>` : ''}</div>`;
+  `<div class="row sub"><span class="aid">${I.drop}</span><div class="tx"><b>${typeof a[1] === 'string' && !a[1].startsWith('Km') ? esc(a[1]) + ' · km ' : 'Avituallamiento · km '}${String(a[0]).replace('.', ',')}</b><i>${AIDTX[a[1]] || ''}</i></div>${right ? `<div class="rt num">${right}</div>` : ''}</div>`;
 
 function cardHTML(rn, r) {
   const pj = proj(rn, r),
@@ -129,7 +131,7 @@ function cardHTML(rn, r) {
   const avgP = rn.free ? movingPace(rn) : paceAvg(rn);
   h += `<div class="big"><div><b>${fK(l.d, l.d < 100000 ? 2 : 1)}<small>km</small></b>distancia</div><div><b>${fT(rn.done ? l.t : now)}</b>tiempo</div><div><b>${fP(rn.done ? avgP : rn.pausedAt ? 0 : paceNow(rn) || (r.len ? pj.p : 0))}</b>${rn.done ? 'ritmo medio' : 'ritmo actual'}</div></div>`;
   if (r.len)
-    h += `<div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="bl num"><span>${vp == null || rn.done ? Math.round(pct) + '%' : fD(vp) + ' vs plan'}</span><span>${rn.done ? (rn.dnf ? '' : 'Final ' + fT(l.t)) : 'Meta ≈ ' + fT(pj.fin) + ' · ' + fC(clockAt(rn, pj.fin))}</span></div>`;
+    h += `<div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="bl num"><span>${vp == null || rn.done ? Math.round(pct) + '%' : fD(vp) + ' vs plan'}</span><span>${rn.done ? (rn.dnf ? '' : 'Final ' + fT(l.t)) : 'Meta ≈ ' + fT(pj.fin) + ' · ' + fC(clockAt(rn, pj.fin))}</span></div>${aidNext(rn, r)}`;
   else {
     const lp = laps(rn),
       ll = lp[lp.length - 1];
@@ -275,7 +277,7 @@ function summaryHTML(rn, r) {
     fin = r.len && !rn.dnf,
     hasGoal = !!rn.goal;
   return `<div class="ph"><small>${fin ? 'Tiempo final' : 'Tiempo'}</small><b>${fT(l.t)}</b><i>${fin && hasGoal ? `<span class="${l.t <= rn.goal ? 'good' : ''}">${fD(l.t - rn.goal)} vs liebre</span>` : fK(l.d, 2) + ' km'}</i></div>
-  <div class="grp"><div class="row"><div class="tx"><b>Ritmo medio</b></div><div class="rt num">${fP(paceAvg(rn))} /km</div></div>${rn.free ? `<div class="row"><div class="tx"><b>En movimiento</b></div><div class="rt num">${fT(movingTime(rn))} · ${fP(movingPace(rn))} /km</div></div>` : ''}${fin && th != null ? `<div class="row"><div class="tx"><b>1ª mitad</b></div><div class="rt num">${fT(th)}</div></div><div class="row"><div class="tx"><b>2ª mitad</b></div><div class="rt num">${fT(l.t - th)} · ${fD(l.t - 2 * th)}</div></div>` : ''}${best ? `<div class="row"><div class="tx"><b>Mejor km</b></div><div class="rt num">Km ${Math.round(best.m / 1000)} · ${fP(best.split / best.dist)}</div></div>` : ''}</div>${rn.me && !DESK ? `<div class="act pad"><button class="btn sm" data-act="copySum">${I.share}Copiar resumen</button><span class="grow"></span><button class="btn sm or" data-act="newRun">Hecho</button></div>` : ''}`;
+  <div class="grp"><div class="row"><div class="tx"><b>Ritmo medio</b></div><div class="rt num">${fP(paceAvg(rn))} /km</div></div>${rn.free ? `<div class="row"><div class="tx"><b>En movimiento</b></div><div class="rt num">${fT(movingTime(rn))} · ${fP(movingPace(rn))} /km</div></div>` : ''}${fin && th != null ? `<div class="row"><div class="tx"><b>1ª mitad</b></div><div class="rt num">${fT(th)}</div></div><div class="row"><div class="tx"><b>2ª mitad</b></div><div class="rt num">${fT(l.t - th)} · ${fD(l.t - 2 * th)}</div></div>` : ''}${best ? `<div class="row"><div class="tx"><b>Mejor km</b></div><div class="rt num">Km ${Math.round(best.m / 1000)} · ${fP(best.split / best.dist)}</div></div>` : ''}</div>${rn.me && !DESK ? `<div class="act pad"><button class="btn sm" data-act="copySum">${I.share}Copiar resumen</button><span class="grow"></span><button class="btn sm or" data-act="newRun">Hecho</button></div>` : ''}${r.len ? aidSection(rn, r) : ''}`;
 }
 
 function projHTML(rn, r) {
@@ -305,13 +307,13 @@ function projHTML(rn, r) {
     now = nowOf(rn);
   return `<div class="ph"><small>Meta estimada</small><b>${fT(pj.fin)}</b><i>Llega sobre las ${fC(clockAt(rn, pj.fin))}${hasGoal ? ` · <span class="${delta <= 0 ? 'good' : ''}">${fD(delta)} vs liebre</span>` : ''}</i></div>
   <div class="grp"><div class="chart">${bars}${hasGoal ? `<div class="gl" style="top:${(16 + (1 - gy) * 134).toFixed(0)}px"><span>Liebre ${fP(gp)}</span></div>` : ''}</div><div class="cx"><span>Salida</span><span>Ritmo por ${step === 1000 ? 'km' : '5 km'} · claro = estimado</span><span>Meta</span></div></div>
-  <div class="sec"><h2>Dónde verle</h2></div><div class="grp">${upcoming(rn, r)
+  ${hasAid(r) ? aidSection(rn, r) : `<div class="sec"><h2>Dónde verle</h2></div><div class="grp">${upcoming(rn, r)
     .map((c) => {
       const t = pj.eta(c.d),
         key = rn.id + ':' + Math.round(c.d);
       return `<div class="row"><div class="tx"><b>${esc(c.n)}</b><i class="num">${c.n.startsWith('Km') || c.d >= L ? '' : 'Km ' + fKm(c.d) + ' · '}en ${fT(Math.max(0, (t - now) / (rn.speed || 1)))}</i></div><div class="rt big num">${fC(clockAt(rn, t))}</div>${rn.me ? '' : `<button class="ib" data-act="alert" data-id="${esc(key)}" aria-label="Avisarme">${S.alerts[key] ? I.bellOn : I.bell}</button>`}</div>`;
     })
-    .join('')}</div>
+    .join('')}</div>`}
   ${hasGoal ? `<div class="sec"><h2>Para ir con la liebre</h2></div><div class="grp"><div class="row"><div class="tx"><b>Ritmo necesario</b><i>${fK(rem, 1)} km restantes</i></div><div class="rt big num">${need > 0 ? fP(need) : '—'}</div></div></div>` : ''}`;
 }
 
@@ -402,6 +404,7 @@ export function renderTrk() {
         return `<div class="row"><div class="tx"><b>${c.n}</b></div><div class="rt num">${fT(t)}${st0 ? ' · ' + fC(st0 + t * 1000) : ''}</div></div>`;
       })
       .join('')}</div>
+    ${aidSection(null, r)}
     ${r.waves ? `<div class="sec"><h2>Cajones</h2></div><div class="grp">${r.waves.map((x) => `<div class="row"><div class="tx"><b class="num">${x[1]}</b></div><div class="rt num ${w && w[1] === x[1] ? 'good' : ''}">${x[2]}</div></div>`).join('')}</div>` : ''}`;
   }
   $('#tbin').innerHTML = h;

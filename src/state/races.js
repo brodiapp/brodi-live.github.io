@@ -5,6 +5,8 @@ import { LS } from '../lib/storage.js';
 import { prep } from '../lib/geo.js';
 import { decPoly } from '../lib/polyline.js';
 import { VLC_META, VLC_POLY, VLC_ROW } from '../data/valencia.js';
+import { AID } from '../data/aid.js';
+import { hav } from '../lib/geo.js';
 import { hm, kindOf } from '../domain/course.js';
 import { S, save } from './store.js';
 
@@ -13,10 +15,13 @@ export const RC = {};
 export const FREE = { id: 'free', name: 'Modo libre', free: true, len: 0, kind: 'free' };
 
 function mkRace(row, poly) {
-  const pts = typeof poly === 'string' ? decPoly(poly) : poly,
-    m = row.meta || {};
+  let pts = typeof poly === 'string' ? decPoly(poly) : poly;
+  const m = row.meta || {},
+    info = AID[row.id];
+  /* recorrido al revés respecto a la salida oficial */
+  if (info && info.startAt && pts.length > 1 && hav(pts[pts.length - 1], info.startAt) < hav(pts[0], info.startAt)) pts = pts.slice().reverse();
   const day = row.date ? new Date(row.date + 'T00:00').getTime() : null;
-  return (RC[row.id] = prep({
+  const r = (RC[row.id] = prep({
     id: row.id,
     name: row.name,
     city: row.city || '',
@@ -29,6 +34,12 @@ function mkRace(row, poly) {
     mine: !!row.mine,
     ...m,
   }));
+  /* avituallamientos oficiales (data/aid.js), en proporción a la longitud del recorrido cargado */
+  if (info) {
+    r.aidInfo = info;
+    r.aid = info.pts.map(([km, name]) => [Math.round((km / info.total) * r.len) / 1000, name]);
+  }
+  return r;
 }
 
 mkRace({ ...VLC_ROW, meta: VLC_META }, VLC_POLY);
