@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Brodi</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Brodi">
+<meta name="theme-color" content="#FAF9F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1F1E1D" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, native, confident — iOS 26 with Claude's warm neutrals
+   IDEA: a race bib meets Apple Maps: the course is the hero, everything else gets out of the way
+   PICTURE: the live course map, drawn from the GPX, with 60-second GPS breadcrumbs
+   COLOUR and TYPE: Claude ivory/charcoal, greys, one orange (#D97757) for the primary action; SF Pro + SF Rounded numbers
+   LAYOUT: iOS large titles, inset grouped lists, floating glass tab bar, pushed full-bleed map with glass controls */
+:root{color-scheme:light dark;
+--bg:light-dark(#FAF9F5,#1F1E1D);--card:light-dark(#FFFFFF,#2A2927);--fill:light-dark(rgba(116,112,98,.12),rgba(210,206,190,.11));--fill2:light-dark(rgba(116,112,98,.07),rgba(210,206,190,.06));
+--ink:light-dark(#141413,#F5F4EE);--ink2:light-dark(#6E6D68,#A3A19A);--ink3:light-dark(#B4B2AA,#64625C);--sep:light-dark(rgba(20,20,19,.09),rgba(245,244,238,.09));
+--acc:#D97757;--acc2:light-dark(#C6613F,#E3906F);--glass:light-dark(rgba(255,255,255,.72),rgba(44,43,40,.66));--gline:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.08));
+--land:light-dark(#EFEDE6,#262523);--park:light-dark(#DCE2CD,#2F362B);--sea:light-dark(#D9E1E4,#1E262A);--road:light-dark(#FFFFFF,#302F2C);--route:light-dark(#2E2E2B,#B9B7AE);
+--shadow:0 10px 30px light-dark(rgba(40,36,24,.10),rgba(0,0,0,.45));--sf:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;--rd:ui-rounded,"SF Pro Rounded",-apple-system,"Inter",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:17px/1.35 var(--sf);letter-spacing:-.01em;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.num{font-family:var(--rd);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (min-width:600px){body{background:light-dark(#E9E7DF,#111110)}#app{margin:20px auto;height:calc(100dvh - 40px)!important;max-height:932px;border-radius:48px;box-shadow:0 30px 80px rgba(0,0,0,.25),0 0 0 10px light-dark(#1B1B19,#2C2B29)}}
+</style>
+</head>
+<body>
+<style>
+#app{position:relative;max-width:430px;height:100dvh;margin:0 auto;overflow:hidden;background:var(--bg);isolation:isolate}
+.scr{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top) + 8px) 0 140px;opacity:0;pointer-events:none;transition:opacity .2s}
+.scr.on{opacity:1;pointer-events:auto}
+.nb{position:sticky;top:calc(-1 * env(safe-area-inset-top) - 8px);z-index:5;height:calc(env(safe-area-inset-top) + 52px);margin:calc(-1 * env(safe-area-inset-top) - 8px) 0 -44px;padding-top:env(safe-area-inset-top);display:grid;place-items:center;font-weight:600;font-size:17px;opacity:0;transition:opacity .2s,background .2s;pointer-events:none}
+.scrolled .nb{opacity:1;background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);border-bottom:.5px solid var(--sep)}
+.lt{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:44px 20px 14px}
+.lt h1{margin:0;font-size:34px;line-height:1.08;font-weight:700;letter-spacing:.005em}
+.lt small{display:block;font-size:15px;color:var(--ink2);font-weight:500;margin-bottom:2px}
+.av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:600 14px var(--rd);background:var(--fill);color:var(--ink)}
+.av.lg{width:84px;height:84px;font-size:32px}
+.sec{display:flex;align-items:baseline;justify-content:space-between;padding:22px 20px 10px}
+.sec h2{margin:0;font-size:22px;font-weight:700;letter-spacing:.002em}
+.sec span{font-size:15px;color:var(--ink2)}
+.grp{margin:0 16px;background:var(--card);border-radius:26px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 16px;position:relative;width:100%;text-align:left}
+.row+.row::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.row .tx{flex:1}.row .tx b{display:block;font-weight:500}.row .tx i{display:block;font-style:normal;font-size:15px;color:var(--ink2)}
+.row .rt{color:var(--ink2);font-size:16px;white-space:nowrap}
+.chev{width:9px;height:15px;flex:none;color:var(--ink3)}
+.foot{padding:8px 32px 0;font-size:13px;color:var(--ink2)}
+.btn{height:50px;border-radius:25px;padding:0 18px;white-space:nowrap;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--fill);transition:transform .15s}
+.btn:active{transform:scale(.96)}
+.btn:disabled{opacity:.45}
+.btn.or{background:var(--acc);color:#fff}
+.btn.sm{height:36px;padding:0 16px;font-size:15px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;font-size:13px;font-weight:600;background:var(--fill);color:var(--ink2);white-space:nowrap}
+.pill.live{color:var(--acc2);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.pill.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc);animation:pu 1.6s infinite}
+@keyframes pu{50%{opacity:.25}}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+</style>
+
+<div id="app">
+<style>
+.hero{margin:0 16px;background:var(--card);border-radius:32px;overflow:hidden;box-shadow:var(--shadow)}
+.hero .mp{height:230px;position:relative;background:var(--land)}
+.hero .mp::after{content:"";position:absolute;inset:auto 0 0;height:70px;background:linear-gradient(transparent,var(--card))}
+.hero .bd{padding:2px 20px 20px}
+.hero h3{margin:0;font-size:26px;font-weight:700;letter-spacing:.003em}
+.hero .mt{color:var(--ink2);font-size:15px;margin-top:2px}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0}
+.kp div{font-size:13px;color:var(--ink2)}.kp b{display:block;font:600 24px/1.15 var(--rd);color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.ha{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 16px 4px;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.fc{flex:none;width:168px;scroll-snap-align:start;background:var(--card);border-radius:24px;padding:14px;text-align:left}
+.fc .top{display:flex;justify-content:space-between;align-items:center}
+.ring{width:44px;height:44px}
+.fc b{display:block;margin-top:12px;font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc i{display:block;font-style:normal;color:var(--ink2);font-size:14px}
+.fc .pj{margin-top:10px;font:600 20px var(--rd);font-variant-numeric:tabular-nums}
+.thumb{width:48px;height:48px;border-radius:14px;overflow:hidden;flex:none;background:var(--land)}
+.thumb svg,.mp svg{display:block;width:100%;height:100%}
+</style>
+ <section class="scr on" id="s-hoy"><div class="nb">Brodi</div><div id="hoy"></div></section>
+ <section class="scr" id="s-vivo"><div class="nb">En vivo</div><div id="vivo"></div></section>
+ <section class="scr" id="s-car"><div class="nb">Carreras</div><div id="car"></div></section>
+ <section class="scr" id="s-per"><div class="nb">Perfil</div><div id="per"></div></section>
+
+<style>
+.trk{position:absolute;inset:0;z-index:20;background:var(--land);transform:translateX(104%);transition:transform .42s cubic-bezier(.32,.72,0,1);box-shadow:-20px 0 40px rgba(0,0,0,.12)}
+.trk.on{transform:none}
+.trk.solid{background:var(--bg)}
+.tmap{position:absolute;inset:0;touch-action:none}
+.tmap svg{width:100%;height:100%;display:block}
+.trk.solid .tmap,.trk.solid .tcard,.trk.solid .side{display:none}
+.ttop{position:absolute;top:0;left:0;right:0;z-index:3;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;align-items:center}
+.trk.solid .ttop{background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8)}
+.gb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8);box-shadow:inset 0 0 0 .5px var(--gline),0 4px 14px rgba(0,0,0,.08)}
+.tt{text-align:center;line-height:1.2}.tt b{display:block;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tt i{font-style:normal;font-size:13px;color:var(--ink2)}
+.seg{grid-column:1/-1;position:relative;display:grid;grid-template-columns:repeat(3,1fr);height:40px;padding:3px;border-radius:20px;background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8);box-shadow:inset 0 0 0 .5px var(--gline)}
+.trk.solid .seg{background:var(--fill)}
+.seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/3);border-radius:17px;background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.12);transform:translateX(calc(var(--i,0) * 100%));transition:transform .3s cubic-bezier(.32,.72,0,1)}
+.seg button{position:relative;font-size:15px;font-weight:600;color:var(--ink2)}.seg button.on{color:var(--ink)}
+.side{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 126px);z-index:3;display:grid;gap:10px}
+.side .gb.on{color:var(--acc)}
+.tcard{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 88px);z-index:3;padding:16px 18px 18px;border-radius:34px;background:var(--glass);-webkit-backdrop-filter:blur(28px) saturate(1.9);backdrop-filter:blur(28px) saturate(1.9);box-shadow:inset 0 0 0 .5px var(--gline),var(--shadow)}
+.who{display:flex;align-items:center;gap:10px}.who .tx{flex:1}.who b{display:block;font-weight:600}.who i{font-style:normal;font-size:13px;color:var(--ink2)}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 0 12px}
+.big div{font-size:13px;color:var(--ink2)}.big b{display:block;font:700 30px/1.1 var(--rd);color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.03em;white-space:nowrap}
+.big small{font-size:15px;font-weight:600;color:var(--ink2);margin-left:2px}
+.bar{height:6px;border-radius:3px;background:var(--fill);overflow:hidden}.bar i{display:block;height:100%;border-radius:3px;background:var(--acc);transition:width .6s}
+.bl{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);margin-top:7px;font-variant-numeric:tabular-nums}
+.act{display:flex;align-items:center;gap:12px;margin-top:14px}
+.act .tx{flex:1;font-size:14px;color:var(--ink2);line-height:1.25}.act .tx b{display:block;color:var(--ink);font:600 16px var(--rd);font-variant-numeric:tabular-nums}
+.tbody{position:absolute;inset:0;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 128px) 0 120px;display:none}
+.trk.solid .tbody{display:block}
+</style>
+ <section class="trk" id="trk">
+  <div class="tmap" id="tmap"></div>
+  <div class="tbody" id="tbody"></div>
+  <div class="ttop">
+   <button class="gb" data-act="back" aria-label="Atrás"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+   <div class="tt" id="tt"></div>
+   <button class="gb" data-act="fit" aria-label="Ver recorrido"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+   <div class="seg" id="seg" style="--i:0"><button class="on" data-act="seg" data-m="0">Mapa</button><button data-act="seg" data-m="1">Lista</button><button data-act="seg" data-m="2">Proyección</button></div>
+  </div>
+  <div class="side"><button class="gb on" id="fbtn" data-act="follow" aria-label="Seguir corredor"><svg class="i" viewBox="0 0 24 24"><path d="M20 4 4 11l7 2 2 7z"/></svg></button></div>
+  <div class="tcard" id="tcard"></div>
+ </section>
+
+<style>
+.dock{position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:30;display:flex;gap:10px;align-items:center;transition:transform .35s,opacity .35s}
+.tabs{flex:1;height:64px;border-radius:32px;display:grid;grid-template-columns:repeat(4,1fr);padding:4px;background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.9);backdrop-filter:blur(24px) saturate(1.9);box-shadow:inset 0 0 0 .5px var(--gline),var(--shadow)}
+.tabs button{border-radius:28px;display:grid;place-items:center;align-content:center;gap:2px;color:var(--ink2);font-size:11px;font-weight:600;transition:background .25s,color .25s}
+.tabs button.on{color:var(--ink);background:var(--fill)}
+.fab{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;box-shadow:0 8px 22px color-mix(in srgb,var(--acc) 45%,transparent);transition:transform .15s}
+.fab:active{transform:scale(.92)}
+.fab.run{animation:fb 2s infinite}@keyframes fb{50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--acc) 18%,transparent)}}
+</style>
+ <div class="dock">
+  <nav class="tabs" id="tabs">
+   <button class="on" data-act="tab" data-t="hoy"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg>Hoy</button>
+   <button data-act="tab" data-t="vivo"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>En vivo</button>
+   <button data-act="tab" data-t="car"><svg class="i" viewBox="0 0 24 24"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>Carreras</button>
+   <button data-act="tab" data-t="per"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Perfil</button>
+  </nav>
+  <button class="fab" id="fab" data-act="fab" aria-label="Empezar carrera"><svg class="i" viewBox="0 0 24 24" style="width:28px;height:28px"><circle cx="15" cy="4.5" r="2"/><path d="M8 21l3-5.5 3 2.5v4M5.5 11.5 9 8h4.5l2.5 4 3.5 1M12.5 8 11 15.5"/></svg></button>
+ </div>
+
+<style>
+.ov{position:absolute;inset:0;z-index:40;display:none}
+.ov.on{display:block}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.32);animation:fi .25s}
+@keyframes fi{from{opacity:0}}
+.sheet{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 8px);display:grid;gap:8px;animation:su .35s cubic-bezier(.32,.72,0,1)}
+@keyframes su{from{transform:translateY(110%)}}
+.sheet .grp{margin:0;border-radius:28px;background:var(--glass);-webkit-backdrop-filter:blur(30px) saturate(1.9);backdrop-filter:blur(30px) saturate(1.9)}
+.sheet .row{justify-content:center;font-size:18px;min-height:58px}
+.sheet .hd{padding:16px 20px 12px;text-align:center;font-size:14px;color:var(--ink2)}
+.sheet .red{color:#E5484D;font-weight:500}
+.cd{position:absolute;inset:0;background:var(--acc);display:grid;place-items:center;color:#fff}
+.cd b{font:800 180px/1 var(--rd);animation:cz 1s ease-out infinite}
+@keyframes cz{from{transform:scale(1.5);opacity:0}30%{transform:scale(1);opacity:1}}
+.toast{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);padding:12px 18px;border-radius:24px;font-size:15px;font-weight:500;background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);box-shadow:inset 0 0 0 .5px var(--gline),var(--shadow);animation:td .4s cubic-bezier(.32,.72,0,1)}
+@keyframes td{from{transform:translate(-50%,-140%)}}
+.tog{width:51px;height:31px;border-radius:16px;background:var(--fill);position:relative;flex:none;transition:background .2s}
+.tog::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .25s cubic-bezier(.32,.72,0,1)}
+.tog.on{background:var(--acc)}.tog.on::after{transform:translateX(20px)}
+.mini-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px;border-radius:10px;background:var(--fill);flex:none}
+.mini-seg button{height:30px;padding:0 10px;border-radius:8px;font-size:14px;font-weight:600;color:var(--ink2)}
+.mini-seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.srch{display:flex;align-items:center;gap:8px;margin:0 16px 6px;height:44px;padding:0 14px;border-radius:22px;background:var(--fill);color:var(--ink2)}
+.srch input{flex:1;border:0;background:none;font:inherit;font-size:17px;color:var(--ink);outline:none}
+.kr{display:grid;grid-template-columns:54px minmax(0,1fr) 72px 54px;gap:10px;align-items:center;padding:13px 16px;position:relative;font-variant-numeric:tabular-nums}
+.kr+.kr::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.kr .k{font-weight:600}.kr .p{font:600 17px var(--rd)}.kr .c,.kr .w{text-align:right;color:var(--ink2);font-size:15px;white-space:nowrap}.kr .c{color:var(--ink);font-family:var(--rd);font-weight:500}
+.kr .pb{height:4px;border-radius:2px;background:var(--fill);margin-top:5px;overflow:hidden}.kr .pb i{display:block;height:100%;background:var(--ink3);border-radius:2px}
+.kr.now{background:color-mix(in srgb,var(--acc) 8%,transparent)}.kr.now .pb i{background:var(--acc)}
+.kr.fut{color:var(--ink3)}.kr.fut .c{color:var(--ink3)}
+.kh{display:grid;grid-template-columns:54px minmax(0,1fr) 72px 54px;gap:10px;padding:0 32px 8px;font-size:13px;color:var(--ink2)}.kh span:nth-child(n+3){text-align:right}
+.ph{text-align:center;padding:8px 20px 6px}
+.ph small{font-size:15px;color:var(--ink2);font-weight:500}
+.ph b{display:block;font:800 clamp(54px,17vw,72px)/1.05 var(--rd);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.ph i{display:block;font-style:normal;color:var(--ink2);font-size:15px;margin:2px 0 12px}
+.chart{display:flex;align-items:flex-end;gap:2px;height:150px;padding:16px 16px 0;position:relative}
+.chart i{flex:1;border-radius:3px 3px 1px 1px;background:var(--ink3);min-height:3px}
+.chart i.d{background:var(--route)}.chart i.n{background:var(--acc)}
+.chart .gl{position:absolute;left:12px;right:12px;border-top:1.5px dashed var(--acc);opacity:.8}
+.chart .gl span{position:absolute;right:0;top:-22px;font-size:12px;font-weight:600;color:var(--acc2)}
+.cx{display:flex;justify-content:space-between;padding:6px 16px 14px;font-size:12px;color:var(--ink2)}
+.empty{padding:40px 30px;text-align:center;color:var(--ink2);font-size:15px}
+.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.lsheet{position:absolute;left:0;right:0;bottom:0;height:90%;background:var(--bg);border-radius:38px 38px 0 0;display:flex;flex-direction:column;animation:su .42s cubic-bezier(.32,.72,0,1);box-shadow:0 -10px 40px rgba(0,0,0,.18)}
+.lsheet .gr{width:36px;height:5px;border-radius:3px;background:var(--ink3);margin:8px auto 0;flex:none}
+.lsheet .sh{display:grid;grid-template-columns:70px 1fr 70px;align-items:center;padding:8px 12px;flex:none}
+.lsheet .sh b{text-align:center;font-size:17px}
+.lsheet .sh button{justify-self:end;font-weight:600;color:var(--acc2);height:44px;padding:0 6px}
+.lsheet .sb{flex:1;overflow-y:auto;padding-bottom:calc(env(safe-area-inset-bottom) + 30px)}
+.ck{width:22px;height:22px;flex:none;color:var(--acc)}
+.ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;background:var(--fill);color:var(--ink)}
+.ic svg{width:19px;height:19px}
+.code{margin:0 16px;padding:22px 20px 18px;border-radius:26px;background:var(--card);text-align:center}
+.code small{font-size:14px;color:var(--ink2)}
+.code b{display:block;font:700 38px/1.2 var(--rd);letter-spacing:.08em;margin:4px 0 16px}
+.code .ha{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lk{display:block;margin-top:10px;font-size:13px;color:var(--ink2);overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.fol{display:flex;gap:8px;margin:0 16px 4px}
+.fol .srch{flex:1;margin:0}
+.fol .srch input{text-transform:uppercase}
+.fol .srch input::placeholder{text-transform:none}
+.lock{opacity:.6}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--ink2);margin-left:6px;vertical-align:1px}
+.tag svg{width:13px;height:13px}
+.aid{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--fill);margin-right:6px;vertical-align:-4px}
+.aid svg{width:12px;height:12px}
+</style>
+ <div class="ov" id="ov"></div>
+</div>
+
+<script>
+
+{
+const RACE_DAY=new Date(2026,11,6).getTime(), SPEED=24;
+const LINK='https://brodiapp.github.io/';
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))||null}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const rad=Math.PI/180, pad=n=>String(n).padStart(2,'0');
+const svg=(d,x='')=>`<svg class="i" viewBox="0 0 24 24" ${x}>${d}</svg>`;
+const I={chev:'<svg class="chev" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5 7.5 7.5l-6 6"/></svg>',
+ up:svg('<path d="M12 15V4M7 9l5-5 5 5M4 20h16"/>'),srch:svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>','style="width:19px;height:19px"'),
+ run:svg('<circle cx="15" cy="4.5" r="2"/><path d="M8 21l3-5.5 3 2.5v4M5.5 11.5 9 8h4.5l2.5 4 3.5 1M12.5 8 11 15.5"/>'),
+ ck:'<svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+ ppl:svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>'),
+ link:svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
+ globe:svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/>'),
+ lock:svg('<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+ share:svg('<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M6 12v7.5A1.5 1.5 0 0 0 7.5 21h9a1.5 1.5 0 0 0 1.5-1.5V12"/>'),
+ bell:svg('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/>'),
+ bellOn:'<svg class="i" viewBox="0 0 24 24" style="color:var(--acc)"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" fill="currentColor" stroke="currentColor"/></svg>',
+ flag:svg('<path d="M5 21V4h11l-2 4 2 4H5"/>'),bolt:svg('<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>'),pin:svg('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
+ drop:'<svg viewBox="0 0 12 12"><path d="M6 1.2C7.8 3.6 9.3 5.4 9.3 7.2a3.3 3.3 0 0 1-6.6 0C2.7 5.4 4.2 3.6 6 1.2z" fill="currentColor"/></svg>',
+ gel:'<svg viewBox="0 0 12 12"><path d="M4 1.5h4l-.6 2.2 1.1 1V10a1.5 1.5 0 0 1-1.5 1.5h-2A1.5 1.5 0 0 1 3.5 10V4.7l1.1-1z" fill="currentColor"/></svg>'};
+
+/* ---------- geo ---------- */
+function hav(a,b){const dl=(b[0]-a[0])*rad,dn=(b[1]-a[1])*rad,h=Math.sin(dl/2)**2+Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin(dn/2)**2;return 12742000*Math.asin(Math.sqrt(h))}
+function prep(r,target){const P=r.pts,c=[0];for(let i=1;i<P.length;i++)c.push(c[i-1]+hav(P[i-1],P[i]));const k=target?target/c[c.length-1]:1;r.cum=c.map(v=>v*k);r.len=r.cum[r.cum.length-1];r.lat0=P[0][0];r.lon0=P[0][1];r.kx=Math.cos(r.lat0*rad)*111320;r.xy=P.map(p=>xy(r,p));return r}
+function xy(r,p){return[(p[1]-r.lon0)*r.kx,-(p[0]-r.lat0)*110540]}
+function posD(r,d){d=Math.max(0,Math.min(r.len,d));let lo=0,hi=r.cum.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(r.cum[m]<=d)lo=m;else hi=m}const s=(r.cum[hi]-r.cum[lo])||1,f=(d-r.cum[lo])/s,a=r.xy[lo],b=r.xy[hi];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}
+function snap(r,lat,lon,prev){const p=xy(r,[lat,lon]);let best=1e18,bd=prev||0;for(let i=1;i<r.xy.length;i++){if(prev!=null&&(r.cum[i]<prev-300||r.cum[i-1]>prev+3500))continue;const a=r.xy[i-1],b=r.xy[i],vx=b[0]-a[0],vy=b[1]-a[1],L=vx*vx+vy*vy||1;let f=((p[0]-a[0])*vx+(p[1]-a[1])*vy)/L;f=Math.max(0,Math.min(1,f));const qx=a[0]+vx*f-p[0],qy=a[1]+vy*f-p[1],dd=qx*qx+qy*qy;if(dd<best){best=dd;bd=r.cum[i-1]+(r.cum[i]-r.cum[i-1])*f}}return{d:bd,off:Math.sqrt(best)}}
+function thin(p,max){if(p.length<=max)return p;const k=p.length/max,o=[];for(let i=0;i<max;i++)o.push(p[Math.floor(i*k)]);o.push(p[p.length-1]);return o}
+function decPoly(s){let i=0,la=0,ln=0;const o=[];while(i<s.length){for(const w of[0,1]){let b,sh=0,r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32&&i<=s.length);const v=(r&1)?~(r>>1):(r>>1);if(w)ln+=v;else la+=v}o.push([la/1e5,ln/1e5])}return o}
+function subPath(r,d){if(d<=0)return'';const o=[];for(let i=0;i<r.xy.length&&r.cum[i]<d;i++)o.push(r.xy[i]);o.push(posD(r,d));return o.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('')}
+
+/* ---------- format ---------- */
+const fT=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${pad(m)}:${pad(x)}`:`${m}:${pad(x)}`};
+const fP=p=>{if(!isFinite(p)||p<=0||p>1.2)return'–:––';const s=Math.round(p*1000);return`${Math.floor(s/60)}:${pad(s%60)}`};
+const fK=(m,d=1)=>(m/1000).toFixed(d).replace('.',',');
+const fDist=m=>m>=10000?Math.round(m/1000)+' km':m>=1000?fK(m)+' km':Math.round(m)+' m';
+const fC=ms=>{const d=new Date(ms);return`${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const fD=s=>(s<0?'−':'+')+fT(Math.abs(s));
+const ini=n=>String(n||'?').split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+const DAYS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const fDay=ms=>{const d=new Date(ms);return`${cap(DAYS[d.getDay()]).slice(0,3)} ${d.getDate()} ${MON[d.getMonth()]}`};
+const hm=s=>{const[h,m]=s.split(':');return RACE_DAY+(+h*3600+ +m*60)*1000};
+const fCode=c=>c.slice(0,4)+'-'+c.slice(4);
+
+/* ---------- race: Maratón Valencia 2026 (GPX real) ---------- */
+const VLC_PTS='39.45742,-0.35459;39.45957,-0.35358;39.45971,-0.35314;39.45996,-0.35281;39.46043,-0.35282;39.46071,-0.35308;39.46214,-0.35251;39.46187,-0.35125;39.46107,-0.34839;39.46028,-0.34540;39.45952,-0.34217;39.45905,-0.34002;39.45874,-0.33717;39.45887,-0.33526;39.45931,-0.33321;39.45988,-0.33296;39.46011,-0.33281;39.46111,-0.33169;39.46221,-0.33043;39.46261,-0.32938;39.46268,-0.32902;39.46294,-0.32857;39.46309,-0.32737;39.46316,-0.32581;39.46326,-0.32510;39.46416,-0.32493;39.46553,-0.32480;39.46621,-0.32499;39.46729,-0.32520;39.46743,-0.32544;39.46760,-0.32538;39.46893,-0.32554;39.47104,-0.32553;39.47339,-0.32551;39.47460,-0.32567;39.47463,-0.32627;39.47476,-0.32654;39.47519,-0.32878;39.47606,-0.33181;39.47655,-0.33301;39.47672,-0.33334;39.47666,-0.33382;39.47692,-0.33474;39.47782,-0.33786;39.47872,-0.34099;39.47963,-0.34411;39.48053,-0.34724;39.48143,-0.35036;39.48118,-0.35047;39.48063,-0.34849;39.47979,-0.34559;39.47959,-0.34553;39.47726,-0.34658;39.47503,-0.34751;39.47427,-0.34788;39.47421,-0.34839;39.47496,-0.35098;39.47546,-0.35218;39.47559,-0.35253;39.47578,-0.35374;39.47627,-0.35522;39.47652,-0.35536;39.47723,-0.35512;39.47854,-0.35448;39.47979,-0.35343;39.48093,-0.35184;39.48166,-0.35196;39.48414,-0.35193;39.48663,-0.35254;39.48777,-0.35299;39.48796,-0.35337;39.48824,-0.35338;39.48858,-0.35326;39.49074,-0.35487;39.49219,-0.35595;39.49376,-0.35723;39.49379,-0.35780;39.49341,-0.35879;39.49254,-0.36032;39.49187,-0.36124;39.49147,-0.36185;39.49060,-0.36320;39.49009,-0.36359;39.48992,-0.36366;39.48960,-0.36251;39.48816,-0.36206;39.48618,-0.36308;39.48465,-0.36385;39.48331,-0.36447;39.48117,-0.36553;39.47913,-0.36651;39.47752,-0.36714;39.47670,-0.36702;39.47646,-0.36698;39.47430,-0.36524;39.47214,-0.36351;39.47081,-0.36241;39.46960,-0.36135;39.46928,-0.36112;39.46879,-0.36011;39.46915,-0.35937;39.46978,-0.35859;39.47134,-0.35780;39.47337,-0.35679;39.47515,-0.35596;39.47592,-0.35543;39.47602,-0.35530;39.47558,-0.35375;39.47523,-0.35272;39.47513,-0.35235;39.47457,-0.35019;39.47392,-0.34821;39.47364,-0.34770;39.47292,-0.34538;39.47200,-0.34222;39.47122,-0.33962;39.47065,-0.33765;39.47174,-0.33943;39.47261,-0.34238;39.47349,-0.34533;39.47432,-0.34755;39.47661,-0.34653;39.47890,-0.34550;39.47915,-0.34335;39.47861,-0.34155;39.47776,-0.33862;39.47697,-0.33585;39.47640,-0.33387;39.47614,-0.33359;39.47615,-0.33315;39.47554,-0.33082;39.47474,-0.32805;39.47443,-0.32782;39.47218,-0.32816;39.46975,-0.32853;39.46764,-0.32883;39.46546,-0.32915;39.46312,-0.32950;39.46286,-0.32966;39.46221,-0.33065;39.46047,-0.33261;39.46005,-0.33294;39.46060,-0.33482;39.46131,-0.33722;39.46177,-0.33876;39.46238,-0.34086;39.46331,-0.34400;39.46425,-0.34714;39.46518,-0.35026;39.46611,-0.35338;39.46704,-0.35649;39.46489,-0.35754;39.46365,-0.35812;39.46380,-0.35885;39.46502,-0.35898;39.46728,-0.36009;39.46847,-0.36117;39.46933,-0.36144;39.46945,-0.36157;39.47029,-0.36215;39.47241,-0.36388;39.47453,-0.36560;39.47641,-0.36712;39.47664,-0.36736;39.47720,-0.36834;39.47810,-0.36981;39.47913,-0.37157;39.47974,-0.37220;39.48055,-0.37362;39.48160,-0.37511;39.48246,-0.37667;39.48278,-0.37734;39.48293,-0.37942;39.48280,-0.38150;39.48265,-0.38211;39.48176,-0.38416;39.48100,-0.38361;39.48038,-0.38295;39.48063,-0.38255;39.48111,-0.38111;39.48123,-0.38042;39.48075,-0.37845;39.47963,-0.37636;39.47897,-0.37480;39.47792,-0.37262;39.47685,-0.37098;39.47551,-0.36986;39.47428,-0.36981;39.47372,-0.36986;39.47275,-0.37007;39.47311,-0.37225;39.47349,-0.37430;39.47282,-0.37440;39.47192,-0.37434;39.47055,-0.37416;39.47039,-0.37465;39.46997,-0.37593;39.46941,-0.37587;39.46932,-0.37667;39.46981,-0.37855;39.46925,-0.37897;39.46834,-0.37962;39.46847,-0.38071;39.46983,-0.38279;39.47035,-0.38410;39.47080,-0.38519;39.47262,-0.38650;39.47496,-0.38813;39.47647,-0.38933;39.47876,-0.39108;39.48106,-0.39283;39.48101,-0.39354;39.48040,-0.39490;39.47929,-0.39753;39.47859,-0.39911;39.47838,-0.40077;39.47848,-0.40352;39.47839,-0.40539;39.47813,-0.40648;39.47629,-0.40608;39.47448,-0.40576;39.47295,-0.40545;39.47231,-0.40543;39.47028,-0.40521;39.46906,-0.40554;39.46743,-0.40584;39.46553,-0.40554;39.46373,-0.40533;39.46342,-0.40532;39.46220,-0.40486;39.46042,-0.40380;39.45866,-0.40272;39.45866,-0.40190;39.45925,-0.40121;39.46061,-0.39976;39.46186,-0.39836;39.46290,-0.39724;39.46430,-0.39570;39.46546,-0.39442;39.46662,-0.39318;39.46745,-0.39260;39.46694,-0.38959;39.46640,-0.38655;39.46580,-0.38341;39.46566,-0.38203;39.46611,-0.38139;39.46742,-0.38036;39.46820,-0.37978;39.46780,-0.37817;39.46765,-0.37731;39.46715,-0.37545;39.46712,-0.37505;39.46730,-0.37453;39.46778,-0.37379;39.46841,-0.37289;39.46938,-0.37150;39.47036,-0.37023;39.47174,-0.36874;39.47173,-0.36847;39.47180,-0.36801;39.47103,-0.36636;39.47054,-0.36529;39.47043,-0.36507;39.46867,-0.36389;39.46809,-0.36353;39.46666,-0.36263;39.46521,-0.36171;39.46336,-0.36091;39.46203,-0.36038;39.46015,-0.35903;39.45951,-0.35843;39.45917,-0.35724;39.45885,-0.35643;39.45831,-0.35514;39.45760,-0.35397';
+const VLC=prep({id:'vlc',name:'Maratón Valencia',city:'Valencia',date:hm('08:15'),decor:'vlc',src:'GPX oficial (intervals.icu)',pts:VLC_PTS.split(';').map(p=>p.split(',').map(Number)),
+ waves:[[0,'08:15','< 2:50'],[10200,'08:25','2:50–2:59'],[10800,'08:35','3:00–3:11'],[11520,'08:45','3:12–3:19'],[12000,'08:55','3:20–3:31'],[12720,'09:05','3:32–3:42'],[13380,'09:15','3:43–3:55'],[14160,'09:25','3:56–4:09'],[15000,'09:35','4:10 o más']],
+ aid:[[5.5,0],[10,0],[14.5,0],[18.7,0],[23,1],[28.3,1],[33.1,1],[37.1,1],[40.4,1]],gel:[16.2,25.8,34],
+ poi:[[0,'Plaça de la Marató'],[3,'Puerto'],[8,'Blasco Ibáñez'],[13,'Viveros'],[15,'Mestalla'],[21.0975,'Media · Cabanyal'],[25,'Plaza de Zaragoza'],[30,'Poeta Querol'],[35,'Av. Tres Cruces'],[40,'Porta de la Mar'],[42.195,'Meta · pasarela azul']],
+ cut:{km:25,clock:'12:57',limit:'5 h 30 min'}},42195);
+const DECOR={vlc:{coast:[[39.52,-0.3215],[39.49,-0.3218],[39.47,-0.3222],[39.4635,-0.3205],[39.4615,-0.3080],[39.4520,-0.3000],[39.4440,-0.3040],[39.4430,-0.3190],[39.4300,-0.3230],[39.40,-0.3260]],turia:[[39.4805,-0.4250],[39.4800,-0.4060],[39.4812,-0.3920],[39.4785,-0.3800],[39.4760,-0.3720],[39.4700,-0.3660],[39.4630,-0.3600],[39.4560,-0.3520],[39.4490,-0.3450],[39.4440,-0.3360]]}};
+const AIDTX=['Agua · isotónico','Agua · isotónico · plátano · orejones'];
+function wave(r,goal){if(!r.waves)return null;let w=r.waves[0];for(const x of r.waves)if(goal>=x[0])w=x;return w}
+function waveStart(r,goal){const w=wave(r,goal);return w?hm(w[1]):(r.date||Date.now())}
+
+/* ---------- state ---------- */
+const st=LS.get('brodi.v1')||{},old={};
+const genCode=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',v=crypto.getRandomValues(new Uint8Array(8));let s='';for(const x of v)s+=A[x%A.length];return s};
+const rk=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
+const S={tab:'hoy',raceId:st.raceId||'vlc',races:[VLC,...(st.imp||[]).map(r=>prep(r))],strava:st.strava||old.strava||null,pb:st.pb||null,routes:st.routes||[],goal:st.goal||old.goal||3*3600-1,strat:st.strat||'even',intv:st.intv||60,me:st.me&&st.me.v===3?st.me:null,
+ vis:st.vis||'friends',code:st.code&&st.code.length===8?st.code:genCode(),rk:st.rk||rk(),friends:st.friends||[],deny:st.deny||[],follows:st.follows||[],sent:st.sent||{},hideAfter:st.hideAfter!==false,live:st.live!==false,id:st.id||null,alerts:st.alerts||{},cheerSeen:st.cheerSeen||Date.now(),nick:st.nick||'',entry:st.entry||null,sentSeq:st.sentSeq||0,stravaState:st.stravaState||null,rekey:false,profDirty:true,
+ trk:{rid:null,mode:0,follow:true},q:''};
+const race=id=>S.races.find(r=>r.id===id)||VLC;
+const save=()=>LS.set('brodi.v1',{raceId:S.raceId,imp:S.races.filter(r=>r.imported).map(r=>({id:r.id,name:r.name,pts:r.pts,imported:true})),strava:S.strava,pb:S.pb,routes:S.routes,goal:S.goal,strat:S.strat,intv:S.intv,me:S.me,vis:S.vis,code:S.code,rk:S.rk,friends:S.friends,deny:S.deny,follows:S.follows,sent:S.sent,hideAfter:S.hideAfter,live:S.live,id:S.id,alerts:S.alerts,cheerSeen:S.cheerSeen,nick:S.nick,entry:S.entry,sentSeq:S.sentSeq,stravaState:S.stravaState});
+save();
+const myName=()=>S.strava?`${S.strava.first_name} ${S.strava.last_name}`.trim():(S.nick||'Tú');
+
+/* ---------- crypto: privacy enforced by encryption ---------- */
+const CR=crypto.subtle,te=new TextEncoder(),td=new TextDecoder();
+function b64(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)}
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let ID=null;const CK={},HC={},SK={};
+async function idKeys(){if(ID)return ID;if(S.id){try{ID={priv:await CR.importKey('jwk',S.id.priv,{name:'ECDH',namedCurve:'P-256'},false,['deriveKey']),pub:S.id.pub};return ID}catch(e){}}
+ const kp=await CR.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);const pj=await CR.exportKey('jwk',kp.publicKey);S.id={priv:await CR.exportKey('jwk',kp.privateKey),pub:{kty:'EC',crv:'P-256',x:pj.x,y:pj.y}};save();ID={priv:kp.privateKey,pub:S.id.pub};return ID}
+async function shared(pub){const k=pub.x+pub.y;if(SK[k])return SK[k];const pk=await CR.importKey('jwk',{kty:'EC',crv:'P-256',x:pub.x,y:pub.y},{name:'ECDH',namedCurve:'P-256'},false,[]);const{priv}=await idKeys();return SK[k]=await CR.deriveKey({name:'ECDH',public:pk},priv,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+const aes=raw=>CR.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+async function seal(key,data){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await CR.encrypt({name:'AES-GCM',iv},key,typeof data==='string'?te.encode(data):data);return{iv:b64(iv),ct:b64(ct)}}
+async function unseal(key,box,raw){const pt=await CR.decrypt({name:'AES-GCM',iv:ub64(box.iv)},key,ub64(box.ct));return raw?new Uint8Array(pt):td.decode(pt)}
+async function codeHash(code){if(HC[code])return HC[code];const d=await CR.digest('SHA-256',te.encode('paso:'+code));return HC[code]=[...new Uint8Array(d)].slice(0,10).map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function codeKey(code){if(CK[code])return CK[code];const h=await codeHash(code);const base=await CR.importKey('raw',te.encode(code),'PBKDF2',false,['deriveKey']);return CK[code]=await CR.deriveKey({name:'PBKDF2',salt:te.encode('paso:'+h),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+const rotate=()=>{S.rk=rk();S.rekey=true;save()};
+
+/* ---------- runners ---------- */
+let remote={},reqs={},cheers={};
+function meNow(){const m=S.me;if(!m)return null;if(m.state==='armed')return{id:'me',me:true,armed:true,name:S.strava?.first_name||'Tú',raceId:m.raceId,goal:S.goal,strat:S.strat,pings:[],now:0,start:Date.now(),dStart:m.dStart,vis:S.vis};
+ const el=m.sim?(Date.now()-m.real)/1000*SPEED:(Date.now()-m.start)/1000;return{id:'me',me:true,name:S.strava?.first_name||'Tú',raceId:m.raceId,goal:S.goal,strat:S.strat,pings:m.pings,now:m.done?m.fin:el,done:m.done,start:m.start,sim:m.sim,off:m.off,vis:S.vis}}
+function remNow(d){const p=d.p;const sp=1,pings=(p.pt||[]).map((t,i)=>({t,d:(p.pd||[])[i]||0})),last=pings[pings.length-1];const now=p.done?(last?last.t:0):last?last.t+Math.max(0,(Date.now()-(d.updated||Date.now()))/1000*sp):0;
+ return{id:d.id,name:p.alias||'Corredor',raceId:d.race,goal:p.goal||3*3600,strat:p.strat||'even',pings,now,done:!!p.done,start:p.start||Date.now(),remote:true,vis:d.vis,pk:d.pk,pre:!pings.length&&!p.done,off:p.off}}
+function all(){const o=[];const m=meNow();if(m&&!m.armed)o.push(m);for(const k in remote){const d=remote[k];if(d.p&&S.races.find(x=>x.id===d.race))o.push(remNow(d))}return o}
+const runners=all;
+const byId=id=>runners().find(r=>r.id===id);
+const lockedList=()=>Object.values(remote).filter(d=>!d.p&&d.locked);
+
+/* ---------- maths ---------- */
+function lastP(rn){return rn.pings.length?rn.pings[rn.pings.length-1]:{t:0,d:0}}
+function planT(r,goal,d,strat){const L=r.len;if(strat==='neg'){const h=L/2,p1=goal/L*1.012,p2=(goal-p1*h)/h;return d<=h?d*p1:h*p1+(d-h)*p2}return d*goal/L}
+function planD(r,goal,t,strat){const L=r.len;if(strat==='neg'){const h=L/2,p1=goal/L*1.012,p2=(goal-p1*h)/h,t1=h*p1;return Math.min(L,t<=t1?t/p1:h+(t-t1)/p2)}return Math.min(L,t/goal*L)}
+function proj(rn,r){const P=rn.pings,L=r.len,last=lastP(rn),gp=rn.goal/L;if(rn.done)return{p:last.t/L,fin:last.t,lo:last.t,hi:last.t,last,eta:()=>null};let p=gp;if(last.d>800){const avg=last.t/last.d;let b={t:0,d:0};for(let j=P.length-1;j>=0;j--)if(last.d-P[j].d>=5000){b=P[j];break}const rec=(last.t-b.t)/Math.max(1,last.d-b.d),w=Math.min(1,last.d/8000);p=(.6*rec+.4*avg)*w+gp*(1-w)}const rem=L-last.d,fat=1+.035*Math.max(0,Math.min(1,(L-Math.max(last.d,28000))/(L-28000))),pr=p*fat;return{p:pr,fin:last.t+rem*pr,lo:last.t+rem*p*.985,hi:last.t+rem*pr*1.045,last,eta:d=>last.t+(d-last.d)*pr}}
+function estD(rn,r,pj){if(rn.done)return r.len;const l=pj.last;return Math.min(r.len,l.d+Math.max(0,rn.now-l.t)/pj.p)}
+function splits(rn,r){const P=[{t:0,d:0},...rn.pings],max=P[P.length-1].d,out=[];const marks=[];for(let k=1000;k<r.len-1;k+=1000)marks.push(k);marks.push(r.len);let i=1,pt=0,pm=0;for(const m of marks){if(m>max+.5)break;while(i<P.length-1&&P[i].d<m)i++;const a=P[i-1],b=P[i];const t=a.t+(b.t-a.t)*((m-a.d)/((b.d-a.d)||1));out.push({m,t,split:t-pt,dist:m-pm});pt=t;pm=m}return out}
+const vsPlan=(rn,r)=>{const l=lastP(rn);return l.d>200?l.t-planT(r,rn.goal,l.d,rn.strat):null};
+const PBD={Fastest5k:[5000,'5K'],Fastest10k:[10000,'10K'],FastestHalfMarathon:[21097.5,'Media'],FastestMarathon:[42195,'Maratón']};
+function predict(){if(!S.pb)return null;const v=S.pb.filter(e=>e.m>=10000).map(e=>e.s*Math.pow(42195/e.m,1.06));return v.length?{lo:Math.min(...v),hi:Math.max(...v)}:null}
+
+/* ---------- map ---------- */
+let MID=0;const maps=new Set();
+class MapV{
+ constructor(el,r,o={}){this.el=el;this.r=r;this.o=o;this.id=++MID;this.pins={};this.mode='all';this.build();if(o.live)maps.add(this);if(o.interactive)this.bind()}
+ bounds(){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const[x,y]of this.r.xy){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}return[a,b,c,d]}
+ cw(){return this.svg.clientWidth||this.el.clientWidth||390}ch(){return this.svg.clientHeight||this.el.clientHeight||600}
+ fit(v){if(!this.o.interactive)return v.slice();const ar=this.cw()/this.ch();let[x,y,w,h]=v;if(w/h>ar){const nh=w/ar;y-=(nh-h)/2;h=nh}else{const nw=h*ar;x-=(nw-w)/2;w=nw}return[x,y,w,h]}
+ build(){const r=this.r,[x0,y0,x1,y1]=this.bounds(),w=x1-x0,h=y1-y0,o=this.o;const pd=o.pad||[.12,.12,.12,.12];this.full0=[x0-w*pd[3],y0-h*pd[0],w*(1+pd[1]+pd[3]),h*(1+pd[0]+pd[2])];
+  const P=pts=>pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');const id=this.id,D=r.decor&&DECOR[r.decor];let dec='';
+  if(D){const c=D.coast.map(p=>xy(r,p));const far=c[0][0]+20000;dec=`<path d="${P(D.turia.map(p=>xy(r,p)))}" stroke="var(--park)" stroke-width="170" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="${P(c)}L${far} ${c[c.length-1][1]}L${far} ${c[0][1]}Z" fill="var(--sea)"/>`}
+  const cx=x0+w/2,cy=y0+h/2,B=80000,bg=`x="${cx-B}" y="${cy-B}" width="${2*B}" height="${2*B}"`;
+  this.el.innerHTML=`<svg viewBox="${this.full0.join(' ')}" preserveAspectRatio="xMidYMid ${o.slice?'slice':'meet'}" aria-label="Mapa del recorrido" style="${o.interactive?'touch-action:none;cursor:grab':'pointer-events:none'}"><defs><pattern id="s${id}" width="130" height="130" patternUnits="userSpaceOnUse" patternTransform="rotate(29)"><path d="M0 0H130M0 0V130" stroke="var(--road)" stroke-width="16"/></pattern><pattern id="a${id}" width="780" height="780" patternUnits="userSpaceOnUse" patternTransform="rotate(-21)"><path d="M0 0H780M0 0V780" stroke="var(--road)" stroke-width="44"/></pattern></defs>
+  <rect ${bg} fill="var(--land)"/><rect ${bg} fill="url(#s${id})" opacity=".55"/><rect ${bg} fill="url(#a${id})" opacity=".9"/>${dec}
+  <path d="${P(r.xy)}" fill="none" stroke="var(--road)" stroke-width="${o.mini?5:11}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+  <path d="${P(r.xy)}" fill="none" stroke="var(--route)" stroke-width="${o.mini?2.2:4.5}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity=".85"/>
+  <path class="pg" d="" fill="none" stroke="var(--acc)" stroke-width="${o.mini?3:6}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+  <path class="cr" d="" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" vector-effect="non-scaling-stroke"/>
+  <g class="pins"></g></svg>`;
+  this.svg=this.el.firstChild;this.g=this.svg.querySelector('.pins');this.pg=this.svg.querySelector('.pg');this.cr=this.svg.querySelector('.cr');
+  this.full=this.fit(this.full0);this.vb=this.full.slice();this.tv=this.full.slice();
+  if(!o.mini){const aids=(r.aid||[]).map(a=>a[0]*1000);
+   aids.forEach((m,i)=>this.pin('a'+i,posD(r,m),`<circle r="8" fill="var(--card)" stroke="var(--sep)"/><path transform="translate(-4.2 -4.6) scale(.7)" d="M6 1.2C7.8 3.6 9.3 5.4 9.3 7.2a3.3 3.3 0 0 1-6.6 0C2.7 5.4 4.2 3.6 6 1.2z" fill="var(--ink2)"/>`));
+   for(let k=5000;k<r.len-1500;k+=5000){if(aids.some(a=>Math.abs(a-k)<700))continue;this.pin('k'+k,posD(r,k),`<circle r="11" fill="var(--card)" stroke="var(--sep)"/><text text-anchor="middle" dy="3.6" font-size="10" font-weight="700" fill="var(--ink2)">${k/1000}</text>`)}}
+  const same=hav(r.pts[0],r.pts[r.pts.length-1])<400;
+  this.pin('st',r.xy[0],`<circle r="${o.mini?6:10}" fill="var(--ink)"/><circle r="${o.mini?2.5:4}" fill="var(--card)"/>`);
+  if(!same)this.pin('fn',r.xy[r.xy.length-1],`<rect x="-8" y="-8" width="16" height="16" rx="4" fill="var(--ink)"/><path d="M-3-3h3v3h-3zM0 0h3v3H0z" fill="var(--card)"/>`);
+  this.frame(true)}
+ pin(k,p,html){let g=this.pins[k];if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.innerHTML=html;this.g.appendChild(g);g._p=p.slice();g._c=p.slice();this.pins[k]=g}else if(html&&g._h!==html){g.innerHTML=html}g._h=html;g._p=p.slice();return g}
+ runner(rn,focus){const r=this.r,pj=proj(rn,r),l=pj.last,p=posD(r,l.d),me=rn.id===focus;const lbl=esc(ini(rn.name));
+  const html=me?`<circle r="26" fill="var(--acc)" opacity=".18"/><circle r="15" fill="#fff"/><circle r="12" fill="var(--acc)"/><text text-anchor="middle" dy="4" font-size="10.5" font-weight="700" fill="#fff">${lbl}</text>`:`<circle r="13" fill="#fff"/><circle r="11" fill="var(--route)"/><text text-anchor="middle" dy="3.6" font-size="9.5" font-weight="700" fill="var(--card)">${lbl}</text>`;
+  const g=this.pin('r'+rn.id,p,html);if(me){this.g.appendChild(g);this.pin('e'+rn.id,posD(r,estD(rn,r,pj)),`<circle r="6" fill="var(--acc)" opacity=".35"/><circle r="3" fill="var(--acc)" opacity=".7"/>`);
+   if(!rn.done)this.pin('g'+rn.id,posD(r,planD(r,rn.goal,rn.now,rn.strat)),`<circle r="9" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-dasharray="3 3"/><text text-anchor="middle" dy="-14" font-size="10" font-weight="700" fill="var(--ink2)">Plan</text>`);this.focusP=p}return pj}
+ update(list,focus){const r=this.r,seen=new Set(['st','fn']);for(const k in this.pins)if(k[0]==='k'||k[0]==='a')seen.add(k);let f=null;
+  list.filter(x=>x.raceId===r.id&&!x.pre).forEach(rn=>{this.runner(rn,focus);seen.add('r'+rn.id);if(rn.id===focus){f=rn;seen.add('e'+rn.id);if(!rn.done)seen.add('g'+rn.id)}});
+  for(const k in this.pins)if(!seen.has(k)){this.pins[k].remove();delete this.pins[k]}
+  if(f){const l=lastP(f);this.pg.setAttribute('d',subPath(r,l.d));this.cr.setAttribute('d',f.pings.map(q=>{const p=posD(r,q.d);return`M${p[0].toFixed(1)} ${p[1].toFixed(1)}h0`}).join(''))}else{this.pg.setAttribute('d','');this.cr.setAttribute('d','');this.focusP=null}
+  this.aim()}
+ aim(){if(this.mode==='free')return;if(this.mode==='follow'&&this.focusP){const W=this.full0[2]*.3;this.tv=this.fit([this.focusP[0]-W/2,this.focusP[1]-W*.8,W,W*1.6])}else this.tv=(this.full=this.fit(this.full0)).slice()}
+ free(){if(this.mode!=='free'){this.mode='free';this.onFree&&this.onFree()}}
+ pan(dx,dy){this.vb[0]+=dx;this.vb[1]+=dy;this.tv=this.vb.slice()}
+ zoomAt(px,f,anim){const cw=this.cw(),ch=this.ch(),s=this.vb[2]/cw,u=[this.vb[0]+px[0]*s,this.vb[1]+px[1]*s];let W=Math.max(300,Math.min(this.full0[2]*2.2,this.vb[2]*f));const ns=W/cw,nv=[u[0]-px[0]*ns,u[1]-px[1]*ns,W,W*ch/cw];this.tv=nv;if(!anim)this.vb=nv.slice()}
+ bind(){const sv=this.svg,P=new Map();let lastMove=0,down=null,lastTap=0;
+  const loc=e=>{const b=sv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+  sv.addEventListener('pointerdown',e=>{sv.setPointerCapture(e.pointerId);P.set(e.pointerId,loc(e));this.inert=null;this.v=null;if(P.size===1)down={p:loc(e),t:performance.now()};else down=null;sv.style.cursor='grabbing'});
+  sv.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const now=loc(e);
+   if(P.size===1){const b=P.get(e.pointerId),dx=now[0]-b[0],dy=now[1]-b[1];if(down&&Math.hypot(now[0]-down.p[0],now[1]-down.p[1])<6)return;this.free();const s=this.vb[2]/this.cw();this.pan(-dx*s,-dy*s);const t=performance.now(),dt=Math.max(8,t-lastMove);this.v=[-dx*s*16/dt,-dy*s*16/dt];lastMove=t;P.set(e.pointerId,now);down=null}
+   else if(P.size===2){this.free();const ids=[...P.keys()],a0=P.get(ids[0]),b0=P.get(ids[1]);P.set(e.pointerId,now);const a1=P.get(ids[0]),b1=P.get(ids[1]);const d0=Math.hypot(a0[0]-b0[0],a0[1]-b0[1]),d1=Math.hypot(a1[0]-b1[0],a1[1]-b1[1]);const m0=[(a0[0]+b0[0])/2,(a0[1]+b0[1])/2],m1=[(a1[0]+b1[0])/2,(a1[1]+b1[1])/2];if(d1>0)this.zoomAt(m0,d0/d1);const s=this.vb[2]/this.cw();this.pan(-(m1[0]-m0[0])*s,-(m1[1]-m0[1])*s);this.v=null}});
+  const up=e=>{P.delete(e.pointerId);sv.style.cursor='grab';if(P.size===0){if(this.v&&performance.now()-lastMove<70)this.inert=this.v;this.v=null;
+   if(down&&performance.now()-down.t<260){const t=performance.now();if(t-lastTap<320){this.free();this.zoomAt(down.p,.45,true);lastTap=0}else lastTap=t}}down=null};
+  sv.addEventListener('pointerup',up);sv.addEventListener('pointercancel',up);
+  sv.addEventListener('wheel',e=>{e.preventDefault();this.free();this.zoomAt(loc(e),Math.exp(e.deltaY*(e.ctrlKey?.01:.0025)))},{passive:false});
+  ['gesturestart','gesturechange'].forEach(n=>sv.addEventListener(n,e=>e.preventDefault()))}
+ frame(snap){if(this.inert){this.pan(this.inert[0],this.inert[1]);this.inert=[this.inert[0]*.93,this.inert[1]*.93];if(Math.hypot(...this.inert)<this.vb[2]*.0004)this.inert=null}
+  const k=snap?1:.14;for(let i=0;i<4;i++)this.vb[i]+=(this.tv[i]-this.vb[i])*k;
+  this.svg.setAttribute('viewBox',this.vb.map(v=>v.toFixed(1)).join(' '));const cw=this.cw(),ch=this.ch();const s=this.o.slice?Math.min(this.vb[2]/cw,this.vb[3]/ch):Math.max(this.vb[2]/cw,this.vb[3]/ch);
+  for(const k in this.pins){const g=this.pins[k];g._c[0]+=(g._p[0]-g._c[0])*(snap?1:.1);g._c[1]+=(g._p[1]-g._c[1])*(snap?1:.1);g.setAttribute('transform',`translate(${g._c[0].toFixed(1)} ${g._c[1].toFixed(1)}) scale(${s.toFixed(3)})`)}}
+ kill(){maps.delete(this)}
+}
+(function loop(){maps.forEach(m=>{if(m.el.isConnected&&m.el.offsetParent!==null)m.frame()});requestAnimationFrame(loop)})();
+
+/* ---------- UI helpers ---------- */
+function toast(msg,ms=3200){document.querySelectorAll('.toast').forEach(t=>t.remove());const t=document.createElement('div');t.className='toast';t.textContent=msg;$('#app').appendChild(t);setTimeout(()=>t.remove(),ms)}
+function ringSVG(f,sz=44,w=4.5,col='var(--acc)'){const r=(sz-w)/2,c=2*Math.PI*r;return`<svg class="ring" viewBox="0 0 ${sz} ${sz}" style="width:${sz}px;height:${sz}px"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="var(--fill)" stroke-width="${w}"/><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(c*Math.max(0,Math.min(1,f))).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${sz/2} ${sz/2})"/></svg>`}
+function thumb(r){const h=document.createElement('div');h.className='thumb';new MapV(h,r,{mini:true,pad:[.15,.15,.15,.15]});return h.outerHTML}
+const goalPace=()=>S.goal/race(S.raceId).len;
+function lt(title,sub,right=''){return`<div class="lt"><div>${sub?`<small>${sub}</small>`:''}<h1>${title}</h1></div>${right}</div>`}
+const avBtn=()=>`<button class="av" data-act="tab" data-t="per" aria-label="Perfil">${esc(ini(myName()))}</button>`;
+const VIS={friends:['Amigos',I.ppl,'Solo personas que apruebas'],link:['Con enlace',I.link,'Quien tenga tu código o enlace'],public:['Pública',I.globe,'Cualquiera en la lista de la carrera']};
+const visTag=v=>VIS[v]?`<span class="tag">${VIS[v][1]}${VIS[v][0]}</span>`:'';
+const shareURL=()=>LINK+'#seguir-'+S.code;
+const STRAT={even:'Constante',neg:'Negativa'};
+function ov(html){const o=$('#ov');o.innerHTML=html;o.classList.toggle('on',!!html)}
+function sheet(title,body,btns){ov(`<div class="scrim" data-act="ovx"></div><div class="sheet"><div class="grp">${title?`<div class="hd"><b style="display:block;color:var(--ink);font-size:17px;margin-bottom:4px">${title}</b>${body||''}</div>`:''}${btns.map(b=>`<button class="row ${b.cls||''}" data-act="${b.act}" ${b.id?`data-id="${esc(b.id)}"`:''}>${b.t}</button>`).join('')}</div><div class="grp"><button class="row" style="font-weight:600" data-act="ovx">Cancelar</button></div></div>`)}
+
+/* ---------- screens ---------- */
+let heroMap=null,vivoMap=null;
+function renderHoy(){const r=race(S.raceId),d=new Date(),gp=goalPace(),me=meNow(),w=wave(r,S.goal),pr=predict();
+ const days=r.date?Math.round((new Date(r.date).setHours(0,0,0,0)-new Date().setHours(0,0,0,0))/864e5):null;
+ const running=me&&!me.armed&&!me.done,cdn=running?'En carrera':me&&me.armed?'Armada':days==null?'—':days>1?`${days} días`:days===1?'Mañana':days===0?'Hoy':'Pasada';
+ const live=runners().filter(x=>!x.me),st0=waveStart(r,S.goal);
+ $('#hoy').innerHTML=lt('Brodi',`${cap(DAYS[d.getDay()])}, ${d.getDate()} ${MON[d.getMonth()]}`,avBtn())+
+ `<div class="hero"><div class="mp" id="hmap"></div><div class="bd"><h3>${esc(r.name)}</h3><div class="mt">${r.date?fDay(r.date)+' · ':''}${w?'salida '+w[1]+' · ':''}${fK(r.len,3)} km</div>
+ <div class="kp"><div><b>${cdn}</b>${running?'tiempo '+fT(me.now):me&&me.armed?'salida automática':'para la salida'}</div><div><b>${fT(S.goal)}</b>objetivo</div><div><b>${fP(gp)}</b>min/km</div></div>
+ <div class="ha">${me&&!me.done?`<button class="btn or" data-act="open" data-id="me">${I.run}Abrir</button>`:`<button class="btn or" data-act="start">${I.run}Empezar</button>`}<button class="btn" data-act="course">Recorrido</button></div></div></div>
+ <div class="sec"><h2>Tu carrera</h2></div><div class="grp">
+ <button class="row" data-act="plan"><span class="ic">${I.flag}</span><div class="tx"><b>Plan ${STRAT[S.strat].toLowerCase()}</b><i class="num">Llegada ${fC(st0+S.goal*1000)} · media ${fC(st0+planT(r,S.goal,r.len/2,S.strat)*1000)}</i></div>${I.chev}</button>
+ ${pr?`<button class="row" data-act="tab" data-t="per"><span class="ic">${I.bolt}</span><div class="tx"><b>Predicción: ${fT(pr.lo).slice(0,4)}–${fT(pr.hi).slice(0,4)}</b><i>${S.goal<pr.lo*.97?'Objetivo exigente':S.goal>pr.hi?'Objetivo conservador':'Objetivo realista'}</i></div>${I.chev}</button>`:`<button class="row" data-act="tab" data-t="per"><span class="ic" style="font-weight:800">S</span><div class="tx"><b>Conectar Strava</b><i>Recorridos y predicción</i></div>${I.chev}</button>`}
+ <button class="row" data-act="shareSheet"><span class="ic">${VIS[S.vis][1]}</span><div class="tx"><b>${S.live?VIS[S.vis][0]:'Sin compartir'}</b><i class="num">Código ${fCode(S.code)}${S.friends.length?` · ${S.friends.length} amigos`:''}</i></div>${pendingReqs().length?`<span class="pill live" style="animation:none">${pendingReqs().length}</span>`:''}${I.chev}</button></div>
+ <div class="sec"><h2>Siguiendo</h2><span id="livecount">${live.length||''}</span></div><div id="rail"></div>`;
+ heroMap=new MapV($('#hmap'),r,{slice:true,pad:[.06,.06,.22,.06]});renderRail()}
+function renderRail(){const el=$('#rail');if(!el)return;const L=runners().filter(x=>!x.me);
+ el.innerHTML=L.length?`<div class="rail">${L.map(rn=>{const r=race(rn.raceId),pj=proj(rn,r),l=pj.last;return`<button class="fc" data-act="open" data-id="${esc(rn.id)}"><div class="top"><span class="av">${esc(ini(rn.name))}</span>${ringSVG(l.d/r.len,40,4,rn.done?'var(--route)':'var(--acc)')}</div><b>${esc(rn.name)}</b><i>${rn.pre?'Sale '+fC(rn.start):rn.done?'En meta':`Km ${fK(l.d)} · ${fP(pj.p)}`}</i><div class="pj num">${rn.pre?'—':fT(pj.fin)}</div><i>${rn.done?'tiempo final':'meta estimada'}</i></button>`}).join('')}</div>`:
+ `<div class="grp"><button class="row" data-act="tab" data-t="vivo"><span class="ic">${I.ppl}</span><div class="tx"><b>Seguir a alguien</b><i>Con su código o enlace</i></div>${I.chev}</button></div>`;const lc=$('#livecount');if(lc)lc.textContent=L.length||''}
+function renderVivo(){const r=race(S.raceId);
+ $('#vivo').innerHTML=lt('En vivo',esc(r.name))+`<form class="fol" id="folf"><label class="srch">${I.srch}<input id="fcode" placeholder="Código o enlace" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button class="btn sm or" style="height:44px">Seguir</button></form>
+ <div class="hero" style="margin:14px 16px 6px"><div class="mp" id="vmap" style="height:260px"></div></div><div id="vlist"></div>`;
+ $('#folf').addEventListener('submit',e=>{e.preventDefault();followCode($('#fcode').value)});
+ vivoMap&&vivoMap.kill();vivoMap=new MapV($('#vmap'),r,{live:true,slice:true,pad:[.06,.06,.18,.06]});vivoList()}
+function vRow(rn,r){const pj=proj(rn,r),l=pj.last;return`<button class="row" data-act="open" data-id="${esc(rn.id)}"><span class="av" ${rn.me?'style="background:var(--acc);color:#fff"':''}>${esc(ini(rn.name))}</span><div class="tx"><b>${esc(rn.name)}${rn.me?'':visTag(rn.vis)}</b><i class="num">${rn.pre?'Sale a las '+fC(rn.start):rn.done?'En meta · '+fT(l.t):`Km ${fK(l.d)} · ${fP(pj.p)} /km`}</i>${rn.pre?'':`<div class="bar" style="margin-top:7px;height:4px"><i style="width:${(l.d/r.len*100).toFixed(1)}%"></i></div>`}</div><div class="rt num" style="color:var(--ink);font-weight:600">${rn.pre?'':fT(pj.fin)}</div>${I.chev}</button>`}
+function vivoList(){const r=race(S.raceId),A=runners().filter(x=>x.raceId===r.id);if(vivoMap)vivoMap.update(A,null);const el=$('#vlist');if(!el)return;
+ const mine=A.filter(x=>x.me||x.vis!=='public'||followsH(x)),pub=A.filter(x=>!x.me&&x.vis==='public'&&!followsH(x)),lk=lockedList();
+ el.innerHTML=`<div class="sec"><h2>Siguiendo</h2><span>${mine.length||''}</span></div><div class="grp">${mine.map(x=>vRow(x,r)).join('')||`<div class="empty" style="padding:26px">Pega un código para seguir a alguien</div>`}</div>`+
+ (lk.length?`<div class="sec"><h2>Piden permiso</h2></div><div class="grp">${lk.map(x=>`<div class="row"><span class="av lock">${I.lock.replace('class="i"','class="i" style="width:18px;height:18px"')}</span><div class="tx"><b>${esc(x.name||fCode(x.code||''))}</b><i>${S.sent[x.id]?'Esperando aprobación':'Solo amigos aprobados'}</i></div><button class="btn sm ${S.sent[x.id]?'':'or'}" data-act="ask" data-id="${esc(x.id)}" ${S.sent[x.id]?'disabled':''}>${S.sent[x.id]?'Enviada':'Solicitar'}</button></div>`).join('')}</div>`:'')+
+ (pub.length?`<div class="sec"><h2>Públicos</h2><span>${pub.length}</span></div><div class="grp">${pub.map(x=>vRow(x,r)).join('')}</div>`:'')}
+const followsH=x=>{const d=remote[x.id];return d&&S.follows.some(c=>HC[c]===d.h)};
+function renderCar(){const q=S.q.toLowerCase();const rs=S.races.filter(r=>r.name.toLowerCase().includes(q));
+ $('#car').innerHTML=lt('Carreras','')+`<label class="srch">${I.srch}<input id="q" placeholder="Buscar" value="${esc(S.q)}" autocomplete="off"></label><div class="sec"><h2>Recorridos</h2></div><div class="grp">${rs.map(r=>`<button class="row" data-act="pick" data-id="${esc(r.id)}">${thumb(r)}<div class="tx"><b>${esc(r.name)}</b><i>${r.date?fDay(r.date)+' · ':''}${fK(r.len,1)} km${r.aid?' · '+r.aid.length+' avituallamientos':''}</i></div>${r.id===S.raceId?I.ck:I.chev}</button>`).join('')||'<div class="empty">Sin resultados</div>'}</div>
+ <div class="sec"><h2>Añadir recorrido</h2></div><div class="grp"><label class="row" style="cursor:pointer"><span class="ic">${I.up}</span><div class="tx"><b>Importar GPX</b><i>Archivo oficial de la carrera</i></div>${I.chev}<input type="file" id="gpx" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden></label>
+ <button class="row" data-act="stravaRoutes"><span class="ic" style="font-weight:800">S</span><div class="tx"><b>Desde Strava</b><i>Tus tiradas de 15 km o más</i></div>${I.chev}</button><div id="sroutes"></div></div>
+ ${r0().src?`<div class="foot">${esc(r0().name)}: ${esc(r0().src)}.</div>`:''}`;
+ $('#gpx').addEventListener('change',e=>importGPX(e.target.files[0]));const qi=$('#q');qi.addEventListener('input',e=>{S.q=e.target.value;const p=qi.selectionStart;renderCar();const n=$('#q');n.focus();n.setSelectionRange(p,p)})}
+const r0=()=>race(S.raceId);
+function renderPer(){const s=S.strava,r=race(S.raceId),w=wave(r,S.goal),pr=predict();
+ $('#per').innerHTML=lt('Perfil','')+`<div style="text-align:center;padding:0 20px 18px"><div class="av lg" style="margin:0 auto 10px">${esc(ini(myName()))}</div><div style="font-size:24px;font-weight:700">${s?esc(myName()):'Tu perfil'}</div><div style="color:var(--ink2);font-size:15px">${s?esc([s.location?.city,s.location?.country].filter(Boolean).join(', ')):'Conecta Strava para empezar'}</div></div>
+ <div class="grp"><div class="row"><span class="ic" style="font-weight:800">S</span><div class="tx"><b>Strava</b><i id="sst">${s?`Conectado${s.current_focus?.open_text?' · '+esc(s.current_focus.open_text):''}`:'No conectado'}</i></div><button class="btn sm ${s?'':'or'}" data-act="strava">${s?'Actualizar':'Conectar'}</button></div></div>${s?'':`<div class="grp" style="margin-top:12px"><label class="row"><div class="tx"><b>Tu nombre</b><i>Lo ve quien te sigue</i></div><input id="nick" value="${esc(S.nick)}" placeholder="Nombre" autocomplete="name" style="width:140px;border:0;background:var(--fill);border-radius:10px;height:36px;padding:0 10px;font:inherit;font-size:16px;color:var(--ink)"></label></div>`}
+ ${S.pb&&S.pb.length?`<div class="sec"><h2>Carreras recientes</h2><span>Strava</span></div><div class="grp">${S.pb.map(e=>`<div class="row"><div class="tx"><b>${e.l}</b><i>${esc(e.date?fDay(new Date(e.date+'T12:00').getTime()):'')}</i></div><div class="rt num" style="color:var(--ink);font:600 20px var(--rd)">${fT(e.s)}</div></div>`).join('')}</div>`:''}
+ <div class="sec"><h2>Objetivo</h2><span class="num">${fP(goalPace())} /km</span></div><div class="grp"><div class="row"><div class="tx"><b class="num" style="font:700 28px var(--rd)">${fT(S.goal)}</b><i>${w?'Cajón '+w[1]+' · ':''}${esc(r.name)}</i></div><div class="mini-seg" style="grid-template-columns:1fr 1fr"><button data-act="goal" data-v="-60">−1 min</button><button data-act="goal" data-v="60">+1 min</button></div></div>
+ ${pr?`<button class="row" data-act="usePred"><div class="tx"><b>Predicción ${fT(pr.lo)}–${fT(pr.hi)}</b><i>Con tus carreras de 10K o más</i></div><span class="pill">Usar</span></button>`:''}
+ <div class="row"><div class="tx"><b>Estrategia</b><i>${S.strat==='neg'?'2ª mitad más rápida':'Mismo ritmo todo el día'}</i></div><div class="mini-seg" style="grid-template-columns:1fr 1fr">${Object.keys(STRAT).map(k=>`<button class="${S.strat===k?'on':''}" data-act="strat" data-v="${k}">${STRAT[k]}</button>`).join('')}</div></div></div>
+ <div class="sec"><h2>Privacidad</h2></div><div class="grp"><button class="row" data-act="shareSheet"><span class="ic">${VIS[S.vis][1]}</span><div class="tx"><b>Quién te ve</b><i>${VIS[S.vis][0]} · ${S.friends.length} amigos</i></div>${I.chev}</button>
+ <button class="row" data-act="tLive"><div class="tx"><b>Compartir en vivo</b><i>${S.live?'Cifrado de extremo a extremo':'Nadie ve tu posición'}</i></div><span class="tog ${S.live?'on':''}"></span></button></div>
+ <div class="sec"><h2>GPS</h2></div><div class="grp"><div class="row"><div class="tx"><b>Intervalo</b></div><div class="mini-seg">${[30,60,120].map(v=>`<button class="${S.intv===v?'on':''}" data-act="intv" data-v="${v}">${v} s</button>`).join('')}</div></div>
+ <button class="row" data-act="gpsTest"><div class="tx"><b>Probar GPS</b><i id="gpst">Comprueba si este dispositivo da ubicación</i></div>${I.chev}</button></div>`;const nk=$('#nick');if(nk)nk.addEventListener('change',e=>{S.nick=e.target.value.trim().slice(0,40);S.profDirty=true;save();push();toast('Nombre guardado')})}
+
+/* ---------- share sheet ---------- */
+function pendingReqs(){const o=[];for(const k in reqs){const q=reqs[k];if(q.pk&&!S.friends.some(f=>f.id===k)&&!S.deny.includes(k))o.push({id:k,alias:q.alias,strava:q.strava,pk:q.pk})}return o}
+function shareSheet(){const sc=$('#ov .sb')?.scrollTop||0;const P=pendingReqs();
+ ov(`<div class="scrim" data-act="ovx"></div><div class="lsheet" role="dialog" aria-label="Compartir"><div class="gr"></div><div class="sh"><span></span><b>Compartir</b><button data-act="ovx">Listo</button></div><div class="sb">
+ <div class="sec" style="padding-top:8px"><h2>Quién te ve</h2></div><div class="grp">${Object.keys(VIS).map(k=>`<button class="row" data-act="vis" data-v="${k}"><span class="ic">${VIS[k][1]}</span><div class="tx"><b>${VIS[k][0]}</b><i>${VIS[k][2]}</i></div>${S.vis===k?I.ck:''}</button>`).join('')}</div>
+ <div class="sec"><h2>Tu código</h2></div><div class="code"><small>${S.vis==='friends'?'Con él te piden acceso':'Con él te ven al instante'}</small><b class="num">${fCode(S.code)}</b><div class="ha"><button class="btn or" data-act="copyLink">${I.share}Enlace</button><button class="btn" data-act="copyCode">Código</button></div><span class="lk">${esc(shareURL())}</span></div>
+ <div class="sec"><h2>Solicitudes</h2><span>${P.length||''}</span></div><div class="grp">${P.map(q=>`<div class="row"><span class="av">${esc(ini(q.alias))}</span><div class="tx"><b>${esc(q.alias)}</b><i>${q.strava?'Con Strava':'Sin Strava'}</i></div><button class="btn sm" data-act="deny" data-id="${esc(q.id)}" aria-label="Rechazar">✕</button><button class="btn sm or" data-act="accept" data-id="${esc(q.id)}">Aceptar</button></div>`).join('')||'<div class="empty" style="padding:22px">Sin solicitudes</div>'}</div>
+ ${S.friends.length?`<div class="sec"><h2>Amigos</h2><span>${S.friends.length}</span></div><div class="grp">${S.friends.map(f=>`<div class="row"><span class="av">${esc(ini(f.alias))}</span><div class="tx"><b>${esc(f.alias)}</b></div><button class="btn sm" data-act="unfriend" data-id="${esc(f.id)}">Quitar</button></div>`).join('')}</div>`:''}
+ <div class="sec"><h2>Opciones</h2></div><div class="grp"><button class="row" data-act="tHide"><div class="tx"><b>Ocultar tras la meta</b><i>A los 30 min</i></div><span class="tog ${S.hideAfter?'on':''}"></span></button><button class="row" data-act="newCode"><div class="tx"><b>Código nuevo</b><i>El anterior deja de servir</i></div></button></div>
+ <div class="foot">Tu posición viaja cifrada: solo la descifra quien tiene la clave.</div></div></div>`);
+ const b=$('#ov .sb');if(b)b.scrollTop=sc}
+function copy(txt,ok){try{navigator.clipboard.writeText(txt).then(()=>toast(ok),()=>toast(txt,6000))}catch(e){toast(txt,6000)}}
+async function followCode(v){const m=/(?:seguir-)?([A-Z0-9]{4})-?([A-Z0-9]{4})\s*$/i.exec(String(v||'').trim());if(!m){toast('Código no válido');return}const c=(m[1]+m[2]).toUpperCase();if(c===S.code){toast('Es tu código');return}
+ if(!S.follows.includes(c))S.follows.push(c);save();const fi=$('#fcode');if(fi)fi.value='';if(S.tab!=='vivo')setTab('vivo');if(!sb){toast('Guardado · sin conexión ahora');return}toast('Buscando…');delete fmeta[c];await sync();
+ const x=fmeta[c],r=x&&remote[x.runner_id];toast(!x?'Código guardado · aún no comparte':r&&r.p?`Siguiendo a ${r.p.alias}`:x.visibility==='friends'?`${x.display_name||'Corredor'} comparte solo con amigos: solicita acceso`:'Siguiendo');vivoList()}
+async function ask(id){if(!sb||!myId){toast('Sin conexión');return}if(!S.strava&&!S.nick){toast('Pon tu nombre en Perfil para que sepa quién eres',5000);setTab('per');return}
+ S.sent[id]=true;save();vivoList();S.profDirty=true;await push();const{error}=await sb.from('follows').upsert({follower_id:myId,runner_id:id,status:'pending'},{onConflict:'follower_id,runner_id',ignoreDuplicates:true});toast(error?'No se pudo enviar':'Solicitud enviada')}
+const CHEERS=['¡Vamos!','Te veo pronto','Mantén el ritmo','¡Ya casi!'];
+async function sendCheer(id,msg){const d=remote[id];if(!d||!d.pk||!sb)return;try{S.profDirty=true;await push();const box=await seal(await shared(d.pk),JSON.stringify({m:msg,a:S.strava?S.strava.first_name:(S.nick||'')}));const{error}=await sb.from('cheers').insert({from_id:myId,entry_id:d.entry,box});if(error)throw error;toast('Ánimo enviado')}catch(e){toast('No se pudo enviar')}}
+
+/* ---------- tracking screen ---------- */
+let tMap=null;
+function openTrk(rid,raceId,mode=0){const rn=rid?(rid==='me'?meNow():byId(rid)):null;if(rid&&!rn)return;S.trk.rid=rid;const r=race(rn?rn.raceId:(raceId||S.raceId));S.trk.raceId=r.id;$('#trk').classList.add('on');setMode(mode);tMap&&tMap.kill();
+ tMap=new MapV($('#tmap'),r,{live:true,interactive:true,pad:[.24,.04,.5,.04]});tMap.onFree=()=>$('#fbtn').classList.remove('on');tMap.mode=rid&&S.trk.follow?'follow':'all';$('#fbtn').classList.toggle('on',tMap.mode==='follow');S.trk.sig='';tMap.update(runners(),rid);tMap.frame(true);renderTrk()}
+function closeTrk(){$('#trk').classList.remove('on');tMap&&tMap.kill();tMap=null;S.trk.rid=null}
+function setMode(m){S.trk.mode=m;$('#seg').style.setProperty('--i',m);[...$('#seg').children].forEach((b,i)=>b.classList.toggle('on',i===m));$('#trk').classList.toggle('solid',m>0);S.trk.sig='';renderTrk()}
+const aidRow=(a,clock)=>`<div class="row"><span class="aid" style="color:var(--ink2)">${I.drop}</span><div class="tx"><b>Avituallamiento · km ${String(a[0]).replace('.',',')}</b><i>${AIDTX[a[1]]}</i></div>${clock?`<div class="rt num">${clock}</div>`:''}</div>`;
+function courseItems(r){const o=[];(r.poi||[]).forEach(p=>o.push({km:p[0],k:'poi',n:p[1]}));(r.aid||[]).forEach(a=>o.push({km:a[0],k:'aid',a}));(r.gel||[]).forEach(g=>o.push({km:g,k:'gel'}));if(r.cut)o.push({km:r.cut.km+.001,k:'cut'});return o.sort((a,b)=>a.km-b.km)}
+function itemRow(it,r,clock){if(it.k==='aid')return aidRow(it.a,clock);if(it.k==='gel')return`<div class="row"><span class="aid" style="color:var(--ink2)">${I.gel}</span><div class="tx"><b>Geles · km ${String(it.km).replace('.',',')}</b><i>Con y sin cafeína</i></div>${clock?`<div class="rt num">${clock}</div>`:''}</div>`;
+ if(it.k==='cut')return`<div class="row"><div class="tx"><b>Corte km ${r.cut.km} · ${r.cut.clock}</b><i>Límite total ${r.cut.limit}</i></div></div>`;
+ return`<div class="row"><div class="tx"><b>${esc(it.n)}</b><i>Km ${fK(it.km*1000,it.km%1?1:0)}</i></div>${clock?`<div class="rt num" style="color:var(--ink);font:600 18px var(--rd)">${clock}</div>`:''}</div>`}
+function renderCourse(r){const w=wave(r,S.goal),st0=waveStart(r,S.goal),gp=S.goal/r.len,me=meNow();
+ $('#tcard').innerHTML=me&&me.armed?armedCard(me,r):`<div class="who"><div class="tx"><b>${esc(r.name)}</b><i>${esc(r.src||'GPX importado')}</i></div></div><div class="big"><div><b>${fK(r.len,1)}<small>km</small></b>distancia</div><div><b>${w?w[1]:fT(S.goal)}</b>${w?'tu salida':'objetivo'}</div><div><b>${fP(gp)}</b>min/km</div></div><button class="btn or" style="width:100%" data-act="start">${I.run}Empezar carrera</button>`;
+ if(!S.trk.mode)return;const sig='c'+S.trk.mode+S.goal+S.strat;if(S.trk.sig===sig)return;S.trk.sig=sig;
+ if(S.trk.mode===1){$('#tbody').innerHTML=`<div class="sec" style="padding-top:4px"><h2>Recorrido</h2><span>${(r.aid||[]).length} avituallamientos</span></div><div class="grp">${courseItems(r).map(it=>itemRow(it,r,'')).join('')||'<div class="empty">Sin datos</div>'}</div>`;return}
+ $('#tbody').innerHTML=`<div class="ph"><small>Llegada prevista</small><b>${fC(st0+S.goal*1000)}</b><i>${w?'Salida '+w[1]+' · ':''}${fT(S.goal)}</i></div>
+ <div style="display:flex;justify-content:center;margin-bottom:8px"><div class="mini-seg" style="grid-template-columns:1fr 1fr">${Object.keys(STRAT).map(k=>`<button class="${S.strat===k?'on':''}" data-act="strat" data-v="${k}">${STRAT[k]}</button>`).join('')}</div></div>
+ <div class="sec"><h2>Pasos previstos</h2></div><div class="grp">${courseItems(r).filter(i=>i.k!=='cut').map(it=>itemRow(it,r,fC(st0+planT(r,S.goal,it.km*1000,S.strat)*1000))).join('')}</div>
+ ${r.waves?`<div class="sec"><h2>Cajones</h2></div><div class="grp">${r.waves.map(x=>`<div class="row"><div class="tx"><b class="num">${x[1]}</b></div><div class="rt num" style="${w&&w[1]===x[1]?'color:var(--acc2);font-weight:600':''}">${x[2]}</div></div>`).join('')}</div>`:''}`}
+function armedCard(me,r){return`<div class="who"><span class="av" style="background:var(--acc);color:#fff">${esc(ini(me.name))}</span><div class="tx"><b>Salida automática</b><i>${me.dStart!=null?`A ${fDist(me.dStart)} de la salida`:'Buscando GPS…'}</i></div><span class="pill live">GPS</span></div><div class="foot" style="padding:12px 2px 14px">Empieza sola al cruzar la salida.</div><div class="ha" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn" data-act="disarm">Cancelar</button><button class="btn or" data-act="goNow" ${me.dStart!=null&&me.dStart<1500?'':'disabled style="opacity:.4"'}>Salir ya</button></div>`}
+function summaryHTML(rn,r){const sp=splits(rn,r),l=lastP(rn),h=sp.find(s=>s.m>=21000)||null,half=h?h.t-(h.m-21097.5)*(h.split/h.dist):l.t/2,second=l.t-half,best=sp.slice(0,42).reduce((a,s)=>!a||s.split/s.dist<a.split/a.dist?s:a,null);
+ return`<div class="ph"><small>Tiempo final</small><b>${fT(l.t)}</b><i><span style="color:${l.t<=rn.goal?'var(--acc2)':'var(--ink2)'};font-weight:600">${fD(l.t-rn.goal)} vs objetivo</span></i></div>
+ <div class="grp"><div class="row"><div class="tx"><b>Ritmo medio</b></div><div class="rt num">${fP(l.t/r.len)} /km</div></div><div class="row"><div class="tx"><b>1ª mitad</b></div><div class="rt num">${fT(half)}</div></div><div class="row"><div class="tx"><b>2ª mitad</b></div><div class="rt num">${fT(second)} · ${fD(second-half)}</div></div>${best?`<div class="row"><div class="tx"><b>Mejor km</b></div><div class="rt num">Km ${Math.round(best.m/1000)} · ${fP(best.split/best.dist)}</div></div>`:''}</div>
+ ${rn.me?`<div style="padding:16px"><button class="btn or" style="width:100%" data-act="copySum">${I.share}Copiar resumen</button></div>`:''}`}
+function renderTrk(){const r=race(S.trk.raceId);let rn=null;if(S.trk.rid){rn=S.trk.rid==='me'?meNow():byId(S.trk.rid);if(rn&&rn.armed)rn=null}
+ const me=meNow();$('#tt').innerHTML=rn?`<b>${esc(rn.name)}</b><i>${esc(r.name)}</i>`:`<b>${esc(r.name)}</b><i>${fK(r.len,3)} km</i>`;
+ if(S.trk.rid&&S.trk.rid!=='me'&&!rn){closeTrk();toast('Ya no tienes acceso');return}
+ if(!rn){renderCourse(r);return}
+ const pj=proj(rn,r),l=pj.last,vp=vsPlan(rn,r);
+ if(S.trk.mode===0){const mine=rn.me&&!rn.done,nx=S.intv-((rn.now-(l.t||0))%S.intv);const sinceS=Math.max(0,(rn.now-l.t)/(rn.sim?SPEED:1));
+  $('#tcard').innerHTML=`<div class="who"><span class="av" style="${rn.me?'background:var(--acc);color:#fff':''}">${esc(ini(rn.name))}</span><div class="tx"><b>${esc(rn.name)}${rn.me&&!rn.sim?visTag(S.vis):''}</b><i>${rn.pre?'Sale a las '+fC(rn.start):rn.done?'En meta':rn.off?`Fuera del recorrido · ${fDist(rn.off)}`:`Último punto hace ${fT(sinceS)}`}</i></div>${rn.done?'<span class="pill">Meta</span>':rn.sim?'<span class="pill">Simulación</span>':'<span class="pill live">En vivo</span>'}</div>
+  <div class="big"><div><b>${fK(l.d,1)}<small>km</small></b>distancia</div><div><b>${fT(rn.done?l.t:rn.now)}</b>tiempo</div><div><b>${fP(rn.done?l.t/(l.d||1):pj.p)}</b>${rn.done?'medio':'min/km'}</div></div>
+  <div class="bar"><i style="width:${(l.d/r.len*100).toFixed(1)}%"></i></div><div class="bl num"><span>${vp==null?Math.round(l.d/r.len*100)+'%':fD(vp)+' vs plan'}</span><span>${rn.done?'Final '+fT(l.t):'Meta ≈ '+fT(pj.fin)+' · '+fC(rn.start+pj.fin*1000)}</span></div>
+  ${mine?`<div class="act">${ringSVG(1-nx/S.intv,40,4)}<div class="tx">Próximo GPS<b>${fT(nx/(rn.sim?SPEED:1))}</b></div><button class="btn sm" data-act="shareSheet" aria-label="Compartir">${I.share}</button><button class="btn sm" data-act="finish">Terminar</button></div>`:''}
+  ${!rn.me&&!rn.done&&!rn.pre?`<div class="act"><button class="btn sm" data-act="alertNext" data-id="${esc(rn.id)}">${I.bell}Avísame</button><button class="btn sm or" style="flex:1" data-act="cheer" data-id="${esc(rn.id)}">Animar</button></div>`:''}`;return}
+ const sig=S.trk.mode+':'+rn.id+':'+rn.pings.length+':'+(S.trk.mode===2?Math.floor(rn.now/30):'')+JSON.stringify(S.alerts).length;if(sig===S.trk.sig)return;S.trk.sig=sig;const sc=$('#tbody').scrollTop;
+ const items=courseItems(r);
+ if(S.trk.mode===1){const sp=splits(rn,r),gp=rn.goal/r.len,rows=[];const aidsAt=(a,b)=>items.filter(it=>it.k==='aid'&&it.km*1000>a&&it.km*1000<=b);
+  sp.forEach((s,i)=>{const p=s.split/s.dist;rows.push(`<div class="kr"><span class="k">${s.m>=r.len?'Meta':'Km '+(i+1)}</span><div><span class="p">${fP(p)}</span><div class="pb"><i style="width:${Math.max(8,Math.min(100,(gp/p)*80)).toFixed(0)}%"></i></div></div><span class="c">${fT(s.t)}</span><span class="w">${fC(rn.start+s.t*1000)}</span></div>`);aidsAt(s.m-s.dist,s.m).forEach(it=>rows.push(aidRow(it.a,'')))});
+  if(!rn.done){const nk=sp.length+1;for(let k=nk;k<=Math.ceil(r.len/1000);k++){const m=Math.min(k*1000,r.len),t=pj.eta(m);rows.push(`<div class="kr ${k===nk?'now':'fut'}"><span class="k">${m>=r.len?'Meta':'Km '+k}</span><div><span class="p">${k===nk?'En curso':fP(pj.p)}</span>${k===nk?`<div class="pb"><i style="width:${((l.d%1000)/10).toFixed(0)}%"></i></div>`:''}</div><span class="c">≈ ${fT(t)}</span><span class="w">${fC(rn.start+t*1000)}</span></div>`);aidsAt(m-1000,m).forEach(it=>rows.push(aidRow(it.a,fC(rn.start+pj.eta(it.km*1000)*1000))))}}
+  $('#tbody').innerHTML=`<div class="big" style="padding:0 20px;margin-top:4px"><div><b>${fK(l.d,1)}<small>km</small></b>distancia</div><div><b>${fT(l.t)}</b>último punto</div><div><b>${vp==null?'—':fD(vp)}</b>vs plan</div></div><div class="kh"><span>Km</span><span>Ritmo</span><span>Paso</span><span>Hora</span></div><div class="grp">${rows.join('')}</div>`}
+ else if(rn.done)$('#tbody').innerHTML=summaryHTML(rn,r);
+ else{const sp=splits(rn,r),gp=rn.goal/r.len,n=Math.ceil(r.len/1000),vals=[];for(let k=0;k<n;k++)vals.push(k<sp.length?sp[k].split/sp[k].dist:pj.p);const mx=Math.max(...vals,gp)*1.04,mn=Math.min(...vals,gp)*.9;
+  const bars=vals.map((v,k)=>`<i class="${k<sp.length?'d':k===sp.length?'n':''}" style="height:${((v-mn)/(mx-mn)*100).toFixed(1)}%"></i>`).join('');const gy=(gp-mn)/(mx-mn);
+  const delta=pj.fin-rn.goal,remD=r.len-l.d,need=(rn.goal-l.t)/Math.max(1,remD);const spots=items.filter(it=>it.k==='poi'&&it.km*1000>l.d+200).slice(0,6);const sp2=rn.sim?SPEED:1;
+  $('#tbody').innerHTML=`<div class="ph"><small>Meta estimada</small><b>${fT(pj.fin)}</b><i>${fT(pj.lo)}–${fT(pj.hi)} · <span style="color:${delta<=0?'var(--acc2)':'var(--ink2)'};font-weight:600">${fD(delta)} vs objetivo</span></i></div>
+  <div class="grp"><div class="chart">${bars}<div class="gl" style="top:${(16+(1-gy)*134).toFixed(0)}px"><span>Objetivo ${fP(gp)}</span></div></div><div class="cx"><span>Km 1</span><span>Ritmo por km</span><span>Meta</span></div></div>
+  <div class="sec"><h2>Dónde verle</h2><span class="num">ahora ${fC(rn.start+rn.now*1000)}</span></div><div class="grp">${spots.map(it=>{const t=pj.eta(it.km*1000),inS=(t-rn.now)/sp2,key=rn.id+':'+it.km;return`<div class="row"><div class="tx"><b>${esc(it.n)}</b><i>Km ${fK(it.km*1000,it.km%1?1:0)} · en ${fT(Math.max(0,inS))}</i></div><div class="rt num" style="color:var(--ink);font:600 20px var(--rd)">${fC(rn.start+t*1000)}</div>${rn.me?'':`<button class="gb" style="width:40px;height:40px;background:var(--fill);box-shadow:none;backdrop-filter:none" data-act="alert" data-id="${esc(key)}" aria-label="Avisarme">${S.alerts[key]?I.bellOn:I.bell}</button>`}</div>`}).join('')}</div>
+  <div class="sec"><h2>Para el objetivo</h2></div><div class="grp"><div class="row"><div class="tx"><b>Ritmo necesario</b><i>${fK(remD,1)} km restantes</i></div><div class="rt num" style="color:var(--ink);font:600 20px var(--rd)">${need>0?fP(need):'—'}</div></div></div>`}
+ $('#tbody').scrollTop=sc}
+
+/* ---------- GPS & run control ---------- */
+let gpsT=null,armT=null,wake=null;
+function findLL(o,dep=0){if(!o||typeof o!=='object'||dep>4)return null;const la=o.latitude??o.lat,lo=o.longitude??o.lon??o.lng;if(typeof la==='number'&&typeof lo==='number')return{lat:la,lon:lo,acc:o.accuracy??o.horizontalAccuracy??o.horizontal_accuracy??null};for(const k in o){const f=findLL(o[k],dep+1);if(f)return f}return null}
+const withTO=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),ms))]);
+async function getPos(){
+ if(navigator.geolocation){try{return await withTO(new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,src:'gps'}),rej,{enableHighAccuracy:true,timeout:9000,maximumAge:5000})),10000)}catch(e){}}
+
+ return null}
+async function startRun(){const m=S.me;if(m&&!m.done){openTrk(m.state==='armed'?null:'me');return}const r=race(S.raceId);toast('Buscando GPS…',9000);const pos=await getPos();document.querySelectorAll('.toast').forEach(t=>t.remove());
+ if(!pos){sheet('Sin GPS','Permite la ubicación: Ajustes › Privacidad › Localización › Safari › Al usar la app.',[{t:'Simular carrera',act:'simRun'}]);return}
+ const dS=hav([pos.lat,pos.lon],r.pts[0]);if(dS<=250){countdown(()=>begin(r,false,pos))}else{S.me={v:3,state:'armed',raceId:r.id,dStart:dS};save();arm();openTrk(null,r.id);toast(`A ${fDist(dS)} de la salida · salida automática`)}}
+function arm(){clearInterval(armT);armT=setInterval(async()=>{const m=S.me;if(!m||m.state!=='armed'){clearInterval(armT);return}const r=race(m.raceId),pos=await getPos();if(!pos)return;m.dStart=hav([pos.lat,pos.lon],r.pts[0]);save();if(m.dStart<=40){clearInterval(armT);begin(r,false,pos)}},15000)}
+function countdown(fn){ov(`<div class="cd"><b id="cdn">3</b></div>`);let n=3;const iv=setInterval(()=>{n--;if(n>0){const b=$('#cdn');b.textContent=n;b.style.animation='none';void b.offsetWidth;b.style.animation=''}else{clearInterval(iv);ov('');fn()}},1000)}
+async function begin(r,sim,pos){clearInterval(armT);S.me={v:3,state:'run',raceId:r.id,start:Date.now(),real:Date.now(),pings:[],sim,done:false,base:(S.goal/r.len)*.995};S.sentSeq=0;save();openTrk('me');if(!sim&&sb&&S.entry)await sb.from('pings').delete().eq('entry_id',S.entry);
+ try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
+ if(sim){toast('Simulación · no se comparte');return}if(pos)addPing(pos);track();push()}
+function track(){clearInterval(gpsT);gpsT=setInterval(async()=>{const pos=await getPos();if(pos)addPing(pos)},S.intv*1000)}
+function addPing(pos){const m=S.me;if(!m||m.done||m.sim||m.state!=='run')return;const r=race(m.raceId),prev=m.pings.length?m.pings[m.pings.length-1].d:0;const s=snap(r,pos.lat,pos.lon,prev);
+ if(s.off>250){const full=snap(r,pos.lat,pos.lon,null);m.off=full.off;save();renderTrk();return}m.off=0;const t=(Date.now()-m.start)/1000,lt=m.pings.length?m.pings[m.pings.length-1].t:0;const d=Math.max(prev,Math.min(s.d,prev+(t-lt)*7+60));m.pings.push({t,d});if(r.len-d<120&&hav([pos.lat,pos.lon],r.pts[r.pts.length-1])<80)finishRun();save();push()}
+function simStep(){const m=S.me;if(!m||!m.sim||m.done||m.state!=='run')return;const r=race(m.raceId),el=(Date.now()-m.real)/1000*SPEED;
+ for(let g=0;g<400;g++){const l=m.pings.length?m.pings[m.pings.length-1]:{t:0,d:0},nt=l.t+S.intv;if(nt>el)break;const fat=l.d>30000?1+(l.d-30000)/12195*.045:1,p=m.base*fat*(1+.02*Math.sin(l.d/2300)+(Math.random()-.5)*.03);const d=l.d+S.intv/p;if(d>=r.len){m.pings.push({t:l.t+(r.len-l.d)*p,d:r.len});finishRun();break}m.pings.push({t:nt,d})}save()}
+function finishRun(){const m=S.me;if(!m||m.done)return;m.done=true;m.doneAt=Date.now();const l=m.pings[m.pings.length-1];m.fin=l?l.t:0;clearInterval(gpsT);try{wake&&wake.release()}catch(e){}save();push();toast('Meta · '+fT(m.fin))}
+
+/* ---------- GPX & Strava ---------- */
+function addRace(name,pts){if(pts.length<2){toast('Sin puntos');return}const r=prep({id:'r'+Date.now(),name,pts:thin(pts,1500),imported:true});S.races.push(r);S.raceId=r.id;save();toast(`${name} · ${fK(r.len,2)} km`);setTab('hoy')}
+function importGPX(f){if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const x=new DOMParser().parseFromString(String(rd.result),'application/xml');const pts=[...x.querySelectorAll('trkpt,rtept')].map(n=>[+n.getAttribute('lat'),+n.getAttribute('lon')]).filter(p=>isFinite(p[0])&&isFinite(p[1]));const nm=(x.querySelector('metadata>name,trk>name,rte>name')?.textContent||f.name.replace(/\.gpx$/i,'')).trim().slice(0,60);addRace(nm||'Recorrido',pts)}catch(e){toast('GPX no válido')}};rd.readAsText(f)}
+/* ---------- Strava ---------- */
+const SB_URL='https://iaoxpaaotgpnopknfxrg.supabase.co',SB_KEY='sb_publishable_SFI6_evNSzY-pKPc_hwTZA_LF71AZSb',STRAVA_ID='304865';
+const REDIR=()=>location.origin+location.pathname;
+let sb=null,myId=null,syncing=false,pushing=false,pend=false,claiming=false,fmeta={};const PC={},PR={};
+async function fn(body){if(!sb)throw new Error('offline');const{data,error}=await sb.functions.invoke('strava',{body});if(error)throw error;return data}
+function connectStrava(){const n=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');S.stravaState=n;save();
+ location.href='https://www.strava.com/oauth/authorize?client_id='+STRAVA_ID+'&response_type=code&approval_prompt=auto&scope=read,activity:read_all&redirect_uri='+encodeURIComponent(REDIR())+'&state='+n}
+async function stravaReturn(){const q=new URLSearchParams(location.search),code=q.get('code'),state=q.get('state');
+ if(code&&state){history.replaceState(null,'',REDIR());try{await fn({action:'connect',code,state});if(S.stravaState===state)await claimStrava();else ov(`<div class="cd" style="background:var(--bg);color:var(--ink);text-align:center;padding:30px"><div><div style="font:700 30px var(--rd)">Strava conectado</div><p style="color:var(--ink2);font-size:17px">Vuelve a la app Brodi.</p></div></div>`)}catch(e){toast('No se pudo conectar Strava')}}
+ else if(q.get('error')){history.replaceState(null,'',REDIR());toast('Strava cancelado')}
+ else if(S.stravaState&&!S.strava)claimLoop()}
+async function claimStrava(){const a=await fn({action:'claim',state:S.stravaState});if(a&&a.firstname){S.strava={first_name:a.firstname,last_name:a.lastname||'',id:a.id,location:{city:a.city,country:a.country}};S.stravaState=null;S.profDirty=true;save();push();toast('Strava conectado');await stravaRuns();renderTab();return true}return false}
+function claimLoop(){if(claiming)return;claiming=true;let n=0;const iv=setInterval(async()=>{n++;if(!S.stravaState||S.strava||n>80){clearInterval(iv);claiming=false;return}if(document.visibilityState!=='visible')return;try{if(await claimStrava()){clearInterval(iv);claiming=false}}catch(e){}},3000)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(S.stravaState&&!S.strava)claimLoop();sync()}});
+async function stravaRuns(){if(!sb||!S.strava)return;try{const runs=await fn({action:'runs'});if(!Array.isArray(runs))return;
+ S.routes=runs.filter(x=>x.distance>=15000&&x.polyline).map(x=>({id:x.id,name:x.name,when:x.date?fDay(Date.parse(x.date)):'',dist:x.distance,pace:x.moving_time/(x.distance||1),poly:x.polyline}));
+ S.pb=runs.filter(x=>x.workout_type===1&&x.distance>=9500).slice(0,6).map(x=>({m:x.distance,l:x.name,s:x.elapsed_time||x.moving_time,date:(x.date||'').slice(0,10)}));save()}catch(e){}}
+async function stravaRoutes(){if(!S.strava){connectStrava();return}const box=$('#sroutes');if(box)box.innerHTML='<div class="foot" style="padding:4px 16px 14px">Cargando…</div>';await stravaRuns();
+ const b2=$('#sroutes');if(b2)b2.innerHTML=S.routes.length?S.routes.slice(0,8).map(a=>`<button class="row" data-act="useAct" data-id="${esc(a.id)}"><div class="tx" style="padding-left:44px"><b>${esc(a.name)}</b><i class="num">${esc(a.when)} · ${fK(a.dist,1)} km · ${fP(a.pace)} /km</i></div><span class="pill">Usar</span></button>`).join(''):`<div class="foot" style="padding:4px 16px 14px">Sin tiradas de 15 km con mapa</div>`}
+
+/* ---------- backend: Supabase (privacidad: RLS + cifrado de extremo a extremo) ---------- */
+async function initBackend(){try{const{createClient}=await import('https://esm.sh/@supabase/supabase-js@2');sb=createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+ let{data:{session}}=await sb.auth.getSession();if(!session){const r=await sb.auth.signInAnonymously();if(r.error){toast('Activa el acceso anónimo en Supabase',6000);return}session=r.data.session}
+ myId=session.user.id;await idKeys();await stravaReturn();await push();await sync();setInterval(sync,12000)}catch(e){console.warn(e);toast('Sin conexión con el servidor')}}
+async function profiles(ids){const miss=ids.filter(i=>i&&!PR[i]);if(miss.length){const{data}=await sb.from('profiles').select('id,display_name,pubkey,strava_id').in('id',miss);for(const p of data||[])PR[p.id]=p}const o={};for(const i of ids)if(PR[i])o[i]=PR[i];return o}
+async function push(){if(!sb||!myId)return;if(pushing){pend=true;return}pushing=true;
+ try{const{pub}=await idKeys();
+  if(S.profDirty){const{error}=await sb.from('profiles').upsert({id:myId,display_name:S.strava?myName():(S.nick||''),pubkey:pub,strava_id:S.strava?.id||null,updated_at:new Date().toISOString()});if(!error)S.profDirty=false}
+  const m=S.me&&S.me.state==='run'&&!S.me.sim?S.me:null,r=race(m?m.raceId:S.raceId),K=await aes(ub64(S.rk));
+  const hidden=!S.live||(m&&m.done&&S.hideAfter&&Date.now()-(m.doneAt||0)>30*60e3);
+  const row={runner_id:myId,race_id:r.id,visibility:S.vis,code_hash:await codeHash(S.code),open_key:S.vis==='public'?S.rk:null,link_key:S.vis!=='friends'?await seal(await codeKey(S.code),ub64(S.rk)):null,state:hidden?'hidden':m?(m.done?'done':'run'):'pre',goal_s:S.goal,strategy:S.strat,started_at:m?new Date(m.start).toISOString():null,updated_at:new Date().toISOString()};
+  const{data,error}=await sb.from('entries').upsert(row,{onConflict:'runner_id,race_id'}).select('id').single();if(error)throw error;
+  if(S.entry!==data.id){S.entry=data.id;S.sentSeq=0}
+  if(S.rekey){S.sentSeq=0;await rewrap();S.rekey=false}
+  if(m&&m.pings.length>(S.sentSeq||0)){const rows=[];for(let i=S.sentSeq||0;i<m.pings.length;i++)rows.push({entry_id:S.entry,seq:i,t_s:m.pings[i].t,box:await seal(K,JSON.stringify({d:Math.round(m.pings[i].d)}))});const{error:e2}=await sb.from('pings').upsert(rows);if(!e2)S.sentSeq=m.pings.length}
+  save()}catch(e){console.warn(e)}
+ pushing=false;if(pend){pend=false;push()}}
+async function rewrap(){const{data}=await sb.from('follows').select('follower_id').eq('runner_id',myId).eq('status','accepted');const pr=await profiles((data||[]).map(f=>f.follower_id));
+ for(const f of data||[]){const p=pr[f.follower_id];if(p&&p.pubkey)await sb.from('follows').update({wrapped_key:await seal(await shared(p.pubkey),ub64(S.rk))}).eq('follower_id',f.follower_id).eq('runner_id',myId)}}
+async function loadMine(){const{data}=await sb.from('follows').select('follower_id,status').eq('runner_id',myId);const rows=data||[];rows.forEach(r=>delete PR[r.follower_id]);const pr=await profiles(rows.map(r=>r.follower_id));reqs={};S.friends=[];
+ for(const r of rows){const p=pr[r.follower_id]||{};if(r.status==='pending')reqs[r.follower_id]={alias:p.display_name||'Sin nombre',strava:!!p.strava_id,pk:p.pubkey};else if(r.status==='accepted')S.friends.push({id:r.follower_id,alias:p.display_name||'Sin nombre',pk:p.pubkey})}save()}
+async function accept(id){const q=pendingReqs().find(x=>x.id===id);if(!q||!sb)return;const{error}=await sb.from('follows').update({status:'accepted',wrapped_key:await seal(await shared(q.pk),ub64(S.rk))}).eq('follower_id',id).eq('runner_id',myId);if(error){toast('No se pudo aceptar');return}await loadMine();shareSheet();toast(q.alias+' ya te ve')}
+async function sync(){if(!sb||!myId||syncing)return;syncing=true;try{
+ for(const c of S.follows){await codeHash(c);if(!fmeta[c]){const{data}=await sb.rpc('lookup_code',{h:HC[c]});if(data&&data.length)fmeta[c]=data[0]}}
+ const since=new Date(Date.now()-10*3600e3).toISOString(),ids=Object.values(fmeta).map(x=>x.entry_id);
+ const[a,b,f]=await Promise.all([ids.length?sb.from('entries').select('*').in('id',ids):Promise.resolve({data:[]}),sb.from('entries').select('*').eq('visibility','public').gt('updated_at',since).limit(50),sb.from('follows').select('runner_id,status,wrapped_key').eq('follower_id',myId)]);
+ const ents={};for(const e of[...(a.data||[]),...(b.data||[])])if(e.runner_id!==myId)ents[e.id]=e;const myF={};for(const x of f.data||[])myF[x.runner_id]=x;
+ const pr=await profiles([...new Set(Object.values(ents).map(e=>e.runner_id).concat(Object.values(fmeta).map(m=>m.runner_id)))]);const n={};
+ for(const e of Object.values(ents)){if(e.state==='hidden')continue;const p=pr[e.runner_id]||{};let K=null;
+  try{if(e.open_key)K=await aes(ub64(e.open_key));if(!K&&myF[e.runner_id]&&myF[e.runner_id].wrapped_key&&p.pubkey)K=await aes(await unseal(await shared(p.pubkey),myF[e.runner_id].wrapped_key,true));if(!K&&e.link_key){const c=S.follows.find(c=>HC[c]===e.code_hash);if(c)K=await aes(await unseal(await codeKey(c),e.link_key,true))}}catch(x){K=null}
+  if(!K)continue;const c=PC[e.id]||(PC[e.id]={seq:-1,pt:[],pd:[]});
+  const{data:pp}=await sb.from('pings').select('seq,t_s,box').eq('entry_id',e.id).gt('seq',c.seq).order('seq');
+  for(const q of pp||[]){try{const o=JSON.parse(await unseal(K,q.box));c.pt[q.seq]=Math.round(q.t_s);c.pd[q.seq]=o.d;c.seq=Math.max(c.seq,q.seq)}catch(x){c.seq=-1;c.pt=[];c.pd=[];break}}
+  if(e.state==='pre'&&c.seq>=0){c.seq=-1;c.pt=[];c.pd=[]}
+  n[e.runner_id]={id:e.runner_id,race:e.race_id,vis:e.visibility,h:e.code_hash,pk:p.pubkey,updated:Date.parse(e.updated_at),entry:e.id,
+   p:{alias:p.display_name||'Corredor',goal:e.goal_s||3*3600,strat:e.strategy||'even',start:e.started_at?Date.parse(e.started_at):waveStart(race(e.race_id),e.goal_s||S.goal),done:e.state==='done',pt:c.pt.filter(v=>v!=null),pd:c.pd.filter(v=>v!=null)}}}
+ for(const[c,m]of Object.entries(fmeta)){if(m.runner_id===myId||n[m.runner_id])continue;if(m.visibility==='friends'||!ents[m.entry_id])n[m.runner_id]={id:m.runner_id,locked:m.visibility==='friends',code:c,name:m.display_name||'',h:HC[c]}}
+ remote=n;await loadMine();
+ if(S.entry){const{data:ch}=await sb.from('cheers').select('from_id,box,created_at').eq('entry_id',S.entry).gt('created_at',new Date(S.cheerSeen).toISOString()).order('created_at');
+  for(const x of ch||[]){S.cheerSeen=Date.parse(x.created_at);const p=(await profiles([x.from_id]))[x.from_id];if(!p||!p.pubkey)continue;try{const o=JSON.parse(await unseal(await shared(p.pubkey),x.box)),msg=(o.a?o.a+': ':'')+o.m;toast(msg,5000);try{const u=new SpeechSynthesisUtterance(msg);u.lang='es-ES';speechSynthesis.speak(u)}catch(e){}}catch(e){}}save()}
+ }catch(e){console.warn(e)}syncing=false;
+ if(!$('#trk').classList.contains('on')){if(S.tab==='vivo')vivoList();else if(S.tab==='hoy')renderRail()}}
+
+/* ---------- nav & events ---------- */
+function setTab(t){if($('#trk').classList.contains('on'))closeTrk();S.tab=t;document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));renderTab()}
+function renderTab(){({hoy:renderHoy,vivo:renderVivo,car:renderCar,per:renderPer})[S.tab]();$('#fab').classList.toggle('run',!!(S.me&&!S.me.done))}
+document.querySelectorAll('.scr').forEach(s=>s.addEventListener('scroll',()=>s.classList.toggle('scrolled',s.scrollTop>40),{passive:true}));
+const inSheet=()=>!!$('#ov .lsheet');
+document.addEventListener('click',async e=>{const a=e.target.closest('[data-act]');if(!a||a.disabled)return;const k=a.dataset.act,id=a.dataset.id,v=a.dataset.v;
+ if(k==='tab')setTab(a.dataset.t);else if(k==='open')openTrk(id);else if(k==='course')openTrk(null,S.raceId);else if(k==='plan')openTrk(null,S.raceId,2);else if(k==='back')closeTrk();
+ else if(k==='fab'||k==='start'){ov('');startRun()}else if(k==='simRun'){ov('');countdown(()=>begin(race(S.raceId),true))}
+ else if(k==='disarm'){clearInterval(armT);S.me=null;save();closeTrk();renderTab()}else if(k==='goNow'){clearInterval(armT);countdown(()=>begin(race(S.me.raceId),false))}
+ else if(k==='seg')setMode(+a.dataset.m);else if(k==='follow'&&tMap){tMap.mode=tMap.mode==='follow'?'all':'follow';a.classList.toggle('on',tMap.mode==='follow');S.trk.follow=tMap.mode==='follow';tMap.aim()}
+ else if(k==='fit'&&tMap){if(S.trk.mode)setMode(0);tMap.mode='all';$('#fbtn').classList.remove('on');tMap.aim()}
+ else if(k==='finish')sheet('Terminar carrera','Se guarda tu tiempo.',[{t:'Terminar',act:'doFinish',cls:'red'},{t:'Descartar',act:'discard'}]);
+ else if(k==='doFinish'){ov('');finishRun();renderTrk()}else if(k==='discard'){ov('');clearInterval(gpsT);S.me=null;S.sentSeq=0;save();if(sb&&S.entry)sb.from('pings').delete().eq('entry_id',S.entry).then(()=>push());else push();closeTrk();renderTab()}else if(k==='ovx'){ov('');if(S.tab==='hoy')renderHoy()}
+ else if(k==='pick'){S.raceId=id;save();renderCar()}
+ else if(k==='strava'){S.strava?stravaRuns().then(()=>{renderPer();toast('Actualizado')}):connectStrava()}else if(k==='stravaRoutes')stravaRoutes();
+ else if(k==='useAct'){const x=S.routes.find(q=>q.id===id);if(x)addRace(x.name,decPoly(x.poly))}
+ else if(k==='goal'){S.goal=Math.max(1800,S.goal+(+v));save();push();renderPer()}else if(k==='usePred'){const p=predict();if(p){S.goal=Math.round((p.lo+p.hi)/2/60)*60;save();push();renderPer();toast('Objetivo '+fT(S.goal))}}
+ else if(k==='strat'){S.strat=v;save();push();if($('#trk').classList.contains('on')){S.trk.sig='';renderTrk()}else renderPer()}
+ else if(k==='intv'){S.intv=+v;save();if(S.me&&S.me.state==='run'&&!S.me.sim&&!S.me.done)track();renderPer()}
+ else if(k==='gpsTest'){const el=$('#gpst');el.textContent='Buscando…';const p=await getPos();el.textContent=p?`${p.src==='app'?'App Claude':'Navegador'} · ±${p.acc?Math.round(p.acc)+' m':'?'} · ${fDist(hav([p.lat,p.lon],race(S.raceId).pts[0]))} de la salida`:'Sin ubicación en esta vista'}
+ else if(k==='tLive'){S.live=!S.live;if(!S.live)rotate();save();push();renderPer()}
+ else if(k==='shareSheet')shareSheet();else if(k==='vis'){const order={public:2,link:1,friends:0};if(order[v]<order[S.vis])rotate();S.vis=v;save();push();shareSheet()}
+ else if(k==='copyLink')copy(shareURL(),'Enlace copiado');else if(k==='copyCode')copy(fCode(S.code),'Código copiado')
+ else if(k==='newCode'){S.code=genCode();rotate();save();push();shareSheet()}
+ else if(k==='accept')accept(id);
+ else if(k==='deny'){S.deny.push(id);save();if(sb)sb.from('follows').update({status:'blocked'}).eq('follower_id',id).eq('runner_id',myId).then(()=>{});shareSheet()}else if(k==='unfriend'){S.friends=S.friends.filter(f=>f.id!==id);rotate();save();if(sb)sb.from('follows').delete().eq('follower_id',id).eq('runner_id',myId).then(()=>push());shareSheet()}
+ else if(k==='tHide'){S.hideAfter=!S.hideAfter;save();push();shareSheet()}
+ else if(k==='ask')ask(id);else if(k==='cheer')sheet('Animar','Le llega al instante.',CHEERS.map(m=>({t:m,act:'sendCheer',id:id+'|'+m})));else if(k==='sendCheer'){ov('');const[i,...m]=id.split('|');sendCheer(i,m.join('|'))}
+ else if(k==='alert'){if(S.alerts[id])delete S.alerts[id];else S.alerts[id]=true;save();S.trk.sig='';renderTrk()}
+ else if(k==='alertNext'){const rn=byId(id),r=race(S.trk.raceId);if(rn){const pj=proj(rn,r),nx=courseItems(r).find(it=>it.k==='poi'&&it.km*1000>pj.last.d+200);if(nx){S.alerts[id+':'+nx.km]=true;save();toast(`Te aviso 3 min antes de ${nx.n}`)}}}
+ else if(k==='copySum'){const rn=meNow(),r=race(rn.raceId),l=lastP(rn);copy(`${r.name} · ${fT(l.t)} · ${fP(l.t/r.len)} /km · ${fD(l.t-rn.goal)} vs objetivo`,'Resumen copiado')}
+ if(['vis','accept','deny','unfriend','tLive','newCode'].includes(k)&&!inSheet())renderTab()});
+
+const fired={};
+function tick(){simStep();const m=S.me;if(m&&m.done&&S.hideAfter&&!m.hid&&Date.now()-(m.doneAt||0)>30*60e3){m.hid=true;save();push()}
+ for(const key in S.alerts){if(fired[key])continue;const i=key.lastIndexOf(':'),id=key.slice(0,i),km=+key.slice(i+1),rn=byId(id);if(!rn||rn.done)continue;const r=race(rn.raceId),pj=proj(rn,r),t=pj.eta(km*1000);if(t!=null&&t-rn.now<=180){fired[key]=1;delete S.alerts[key];save();const poi=(r.poi||[]).find(p=>p[0]===km);toast(`${rn.name} llega a ${poi?poi[1]:'km '+km} en ${fT(Math.max(0,t-rn.now))}`,6000)}}
+ if($('#trk').classList.contains('on')){if(tMap)tMap.update(runners(),S.trk.rid==='me'&&m&&m.state==='armed'?null:S.trk.rid);renderTrk()}else if(S.tab==='vivo')vivoList();else if(S.tab==='hoy'){renderRail();if(heroMap){const me=meNow();const L=me&&!me.armed?[me]:[];heroMap.update(L,L.length?'me':null);heroMap.frame(true)}}}
+setInterval(tick,1000);
+if(S.me&&S.me.state==='armed')arm();else if(S.me&&S.me.state==='run'&&!S.me.sim&&!S.me.done)track();
+const h=location.hash.slice(1);
+setTab(['hoy','vivo','car','per'].includes(h)?h:'hoy');
+setTimeout(async()=>{await initBackend();if(/^seguir-[A-Z0-9]{8}$/i.test(h)){history.replaceState(null,'',location.pathname);followCode(h)}},0);
+}
+
+
+</script>
+</body>
+</html>
