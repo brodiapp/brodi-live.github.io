@@ -22,6 +22,7 @@ export async function refreshCatalog() {
       S.catalog = data;
       save();
       if (S.tab === 'car') ui.renderCar();
+      else if (S.tab === 'hoy') ui.refresh();
     }
   } catch (e) {}
 }

@@ -512,3 +512,7 @@ svg.i {
   width: 14px;
   height: 14px;
 }
+
+.btn svg {
+  flex: none;
+}
