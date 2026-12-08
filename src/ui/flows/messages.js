@@ -232,7 +232,7 @@ export function inbox() {
     (L.length
       ? `<div class="grp gap">${L.map(
           (x) =>
-            `<div class="row msg${playing() === x.id ? ' on' : ''}"><button class="mm" data-act="replay" data-id="${esc(x.id)}">${av(x.a, '', false, x.avatar)}<div class="tx"><b>${esc(x.a)}</b><i>${x.k === 'voice' ? I.mic : x.k === 'cheer' ? I.heart : ''}${esc(what(x))}</i></div><span class="rt num">${fC(x.at)}</span><span class="ib pl">${I.play}<i class="eq"><b></b><b></b><b></b></i></span></button>${x.from ? `<button class="ib more" data-act="msgMore" data-id="${esc(x.from)}" data-name="${esc(x.a)}" aria-label="Opciones">···</button>` : ''}</div>`,
+            `<div class="row msg${playing() === x.id ? ' on' : ''}"><button class="mm" data-act="replay" data-id="${esc(x.id)}">${av(x.a, '', false, x.avatar)}<div class="tx"><b>${esc(x.a)}</b><i>${x.k === 'voice' ? I.mic : x.k === 'cheer' ? I.heart : ''}${esc(what(x))}</i></div><span class="rt num">${fC(x.at)}</span><span class="ib pl">${I.play}<i class="eq"><b></b><b></b><b></b></i></span></button><button class="ib more" data-act="msgMore" data-id="${esc(x.id)}" aria-label="Opciones">···</button></div>`,
         ).join('')}</div>`
       : `<div class="grp gap"><div class="empty"><b>Aún no hay mensajes</b></div></div>`) +
       msgPrefs(),

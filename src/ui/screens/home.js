@@ -112,7 +112,7 @@ export function renderHoy() {
     feed = feedItems();
   $('#hoy').innerHTML =
     `<div class="lt hello"><div><small>${cap(DAYS[d.getDay()])}, ${d.getDate()} de ${MON[d.getMonth()]}</small><h1>${nm === 'Tú' ? 'Hola' : 'Hola, ' + esc(nm)}</h1></div><button class="avb" data-act="tab" data-t="per" aria-label="Perfil">${av(myName(), '', false, myAvatar())}${pendingReqs().length ? '<em></em>' : ''}</button></div>` +
-    `<div class="hero${withMap ? '' : ' plain'}">${withMap ? '<div class="mp" id="hmap" data-act="open" data-id="me" role="button" aria-label="Abrir tu carrera"></div>' : ''}<div class="bd" id="hbody">${heroBody()}</div></div>
+    `<div class="hero${withMap ? '' : ' plain'}${running ? ' run" data-act="open" data-id="me' : ''}">${withMap ? '<div class="mp" id="hmap" data-act="open" data-id="me" role="button" aria-label="Abrir tu carrera"></div>' : ''}<div class="bd" id="hbody">${heroBody()}</div></div>
     ${raceCard()}
     <div id="livewrap"><div class="sec"><h2>En directo</h2><span id="livecount"></span></div><div id="rail"></div></div>
     <div class="sec"><h2>Actividad</h2></div>

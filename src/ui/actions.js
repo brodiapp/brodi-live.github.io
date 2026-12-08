@@ -197,8 +197,20 @@ export const ACT = {
         .then(() => {});
     shareSheet();
   },
-  msgMore: (a, id) =>
-    sheet(a.dataset.name || 'Usuario', '', [{ t: 'Bloquear a ' + (a.dataset.name || 'este usuario'), act: 'block', id, cls: 'red' }]),
+  msgMore: (a, id) => {
+    const x = runtime.inbox.find((m) => m.id === id) || {};
+    sheet(x.a || 'Mensaje', '', [
+      { t: 'Eliminar mensaje', act: 'msgDel', id },
+      ...(x.from ? [{ t: 'Bloquear a ' + (x.a || 'este usuario'), act: 'block', id: x.from, cls: 'red' }] : []),
+    ]);
+  },
+  msgDel: (a, id) => {
+    runtime.inbox = runtime.inbox.filter((x) => x.id !== id);
+    S.inbox = S.inbox.filter((x) => x.id !== id);
+    save();
+    ov('');
+    inbox();
+  },
   block: (a, id) => {
     ov('');
     if (!S.blocked.includes(id)) S.blocked.push(id);
