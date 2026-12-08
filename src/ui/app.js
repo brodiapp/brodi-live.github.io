@@ -149,17 +149,23 @@ export function boot() {
   setInterval(() => {
     if (document.visibilityState === 'visible') sync();
   }, 5000);
-  /* si hay versión nueva publicada, recarga sola (nunca en mitad de una carrera) */
+  /* si hay versión nueva publicada, recarga sola. También durante una salida: queda guardada y el GPS
+     se retoma al cargar. Nunca con una hoja abierta (escribiendo o grabando). */
   const build = (document.querySelector('meta[name=brodi-build]') || {}).content;
   if (build)
     setInterval(async () => {
-      if (running() || document.visibilityState !== 'visible') return;
+      if (document.visibilityState !== 'visible' || document.querySelector('#ov > *')) return;
       try {
         const t = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then((r) => r.text());
         const m = t.match(/brodi-build" content="([^"]+)/);
-        if (m && m[1] !== build) location.reload();
+        if (m && m[1] !== build) {
+          save();
+          const u = new URL(location.href);
+          u.searchParams.set('v', m[1].replace(/\D/g, '').slice(0, 12));
+          location.replace(u.toString());
+        }
       } catch (e) {}
-    }, 120000);
+    }, 60000);
   initBackend().then(async (ok) => {
     if (ok) {
       try {

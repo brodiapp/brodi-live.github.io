@@ -37,12 +37,12 @@ export function receive(o, from, at) {
   save();
   ui.banner(msg);
   const blocked = () => ui.banner({ ...msg, blocked: true });
-  if (msg.k === 'voice' && msg.au) playClip(msg.au, msg.mt, 'Nota de voz de ' + msg.a, blocked, msg.id);
-  else if (msg.au) playClip(msg.au, msg.mt, '', blocked, msg.id);
+  if (msg.au) playClip(msg.au, msg.mt, '', blocked, msg.id);
   else say(spoken(msg), msg.id);
 }
 
-const spoken = (x) => (x.k === 'text' ? x.a + ' dice: ' + x.m : x.a + ': ' + x.m);
+/* Solo el mensaje: sin nombre ni presentación (quién lo manda ya se ve en pantalla). */
+const spoken = (x) => x.m;
 
 /** Vuelve a reproducir un mensaje recibido. */
 export function replay(id) {

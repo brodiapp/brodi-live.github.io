@@ -95,7 +95,7 @@ export async function sendMessage(id, msg) {
     if (msg.au) Object.assign(o, { au: msg.au, mt: msg.mt, du: msg.du });
     else if (msg.k === 'text' && !runtime.ttsOff) {
       try {
-        const r = await invoke('tts', { text: (a ? a + ' dice: ' : '') + o.m });
+        const r = await invoke('tts', { text: o.m });
         if (r && r.b64) Object.assign(o, { au: r.b64, mt: r.mime || 'audio/mpeg' });
         else runtime.ttsOff = true;
       } catch (e) {
