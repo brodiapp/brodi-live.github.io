@@ -91,8 +91,8 @@ export function vivoBody() {
   if (!list.length)
     h +=
       S.vscope === 'friends'
-        ? `<div class="grp gap"><div class="empty"><b>Ningún amigo corriendo ahora</b>Pega arriba el código o el enlace de un amigo y lo verás aquí en cuanto salga.</div></div>`
-        : `<div class="grp gap"><div class="empty"><b>Nadie corre en público ahora</b>Quien comparte en público aparece aquí, en el mapa de su carrera.</div></div>`;
+        ? `<div class="grp gap"><div class="empty"><b>Ningún amigo corriendo</b></div></div>`
+        : `<div class="grp gap"><div class="empty"><b>Nadie corriendo en público</b></div></div>`;
   else if (seg === 0)
     h += `<div class="grp">${list
       .map((rn, i) => {
@@ -102,7 +102,7 @@ export function vivoBody() {
       })
       .join(
         '',
-      )}</div>${r.len ? '<div class="foot">A la derecha, la hora de meta estimada y la distancia al primero.</div>' : ''}`;
+      )}</div>`;
   else if (seg === 1) h += paceBlock(list, r);
   else h += passBlock(list, r);
   if (runtime.locked.length)
@@ -119,7 +119,7 @@ function paceBlock(list, r) {
     .map((rn) => ({ rn, sp: splits(rn, r.len, step).filter((s) => s.dist > step * 0.5) }))
     .filter((s) => s.sp.length);
   if (!series.length)
-    return `<div class="grp"><div class="empty"><b>Todavía sin ritmos</b>Aparecen al completar el primer kilómetro.</div></div>`;
+    return `<div class="grp"><div class="empty"><b>Todavía sin ritmos</b></div></div>`;
   const all = series.flatMap((s) => s.sp.map((x) => x.split / x.dist)).sort((a, b) => a - b),
     lo = all[0] * 0.97,
     hi = Math.min(all[all.length - 1], all[Math.floor(all.length * 0.95)] * 1.15) * 1.03;
@@ -158,7 +158,7 @@ function paceBlock(list, r) {
       return `<button class="row ${rn.id === focus ? 'sel' : ''}" data-act="focus" data-id="${esc(rn.id)}">${av(rn.name, '', rn.id === focus, rn.avatar)}<div class="tx"><b>${esc(rn.name)}</b><i class="num">Media ${fP(paceAvg(rn))}${best ? ' · mejor km ' + fP(best) : ''}</i></div><div class="rt2 num"><b>${fP(last && last.dist > 400 ? last.split / last.dist : paceNow(rn))}</b><i>último km</i></div></button>`;
     })
     .join('');
-  return `<div class="grp"><svg class="pchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Ritmo por kilómetro">${grid}${xs}${lines}</svg></div><div class="foot">Ritmo por km (más arriba, más rápido). Toca un corredor para resaltarlo.</div><div class="grp gap">${rows}</div>`;
+  return `<div class="grp"><svg class="pchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Ritmo por kilómetro">${grid}${xs}${lines}</svg></div><div class="grp gap">${rows}</div>`;
 }
 
 /* tabla de pasos: hora real o estimada (≈) de cada corredor por cada punto */
@@ -182,5 +182,5 @@ function passBlock(list, r) {
     )
     .join(
       '',
-    )}</tbody></table></div></div><div class="foot">Tiempo de carrera y hora del reloj. ≈ es una estimación con su ritmo actual.</div>`;
+    )}</tbody></table></div></div>`;
 }

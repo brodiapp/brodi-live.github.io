@@ -106,7 +106,7 @@ export const ACT = {
     if (!m) return;
     const r = race(m.raceId) || FREE;
     const cc = canClaim();
-    sheet('Terminar', cc ? 'Si ya has cruzado la meta y el GPS no la ha marcado, elige la primera.' : '', [
+    sheet('Terminar', '', [
       ...(cc ? [{ t: 'He llegado a meta', act: 'fin', id: 'manual' }] : []),
       { t: r.len && !m.pre ? 'Parar aquí' : 'Guardar y terminar', act: 'fin', id: 'stop' },
       { t: 'Descartar', act: 'discard', cls: 'red' },
@@ -213,7 +213,7 @@ export const ACT = {
       if (runtime.sb) runtime.sb.from('follows').delete().eq('follower_id', id).eq('runner_id', runtime.myId).then(() => push());
     }
     save();
-    toast('Bloqueado: ya no puede escribirte ni ser tu amigo');
+    toast('Bloqueado');
     inbox();
   },
   unblock: (a, id) => {

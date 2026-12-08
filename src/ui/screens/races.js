@@ -75,8 +75,7 @@ export function renderCar() {
   <div class="chips months" id="mstrip"></div>
   <div id="clist"></div>
   <div class="sec"><h2>Añadir la tuya</h2></div><div class="grp"><label class="row" style="cursor:pointer"><span class="ic">${I.up}</span><div class="tx"><b>Importar GPX</b><i>El archivo del recorrido</i></div>${I.chev}<input type="file" id="gpx" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden></label>
-  <button class="row" data-act="stravaRoutes"><span class="ic sv">S</span><div class="tx"><b>Desde Strava</b><i>Usa una salida tuya como recorrido</i></div>${I.chev}</button><div id="sroutes"></div></div>
-  <div class="foot">Lo que añades queda disponible para quien te siga.</div>`;
+  <button class="row" data-act="stravaRoutes"><span class="ic sv">S</span><div class="tx"><b>Desde Strava</b><i>Usa una salida tuya como recorrido</i></div>${I.chev}</button><div id="sroutes"></div></div>`;
   $('#gpx').addEventListener('change', (e) => importGPX(e.target.files[0]));
   $('#q').addEventListener('input', (e) => {
     S.q = e.target.value;
@@ -154,7 +153,7 @@ export function carList() {
     t = today();
   if (!L.length) {
     if (strip) strip.innerHTML = '';
-    el.innerHTML = `<div class="grp gap"><div class="empty"><b>Sin resultados</b>${S.q ? 'Prueba con otra palabra o importa el GPX abajo.' : runtime.online ? 'No hay carreras con estos filtros.' : 'Sin conexión con el catálogo.'}</div></div>`;
+    el.innerHTML = `<div class="grp gap"><div class="empty"><b>Sin resultados</b>${S.q ? '' : runtime.online ? 'No hay carreras con estos filtros.' : 'Sin conexión con el catálogo.'}</div></div>`;
     return;
   }
   const withE = L.map((x) => [x, nextEdition(x, t)]),

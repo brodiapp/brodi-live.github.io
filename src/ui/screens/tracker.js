@@ -122,7 +122,7 @@ function cardHTML(rn, r) {
     return (
       h +
       (rn.me
-        ? `<div class="prebox">El crono arranca solo cuando cruzas la salida.</div><div class="act"><button class="btn" data-act="discard">Cancelar</button><button class="btn or grow" data-act="startNow">Arrancar ya</button></div>`
+        ? `<div class="prebox">Crono en la salida</div><div class="act"><button class="btn" data-act="discard">Cancelar</button><button class="btn or grow" data-act="startNow">Arrancar ya</button></div>`
         : `<div class="prebox">Cuando salga, lo verás moverse aquí.</div>`)
     );
   const avgP = rn.free ? movingPace(rn) : paceAvg(rn);
@@ -237,7 +237,7 @@ function stravaHTML(rn, r) {
   h += lapsHTML(rn);
   h += `<div class="sec${rn.free && laps(rn).length ? '' : ' first'}"><h2>Parciales</h2></div>`;
   if (!sp.length)
-    return h + `<div class="grp"><div class="empty"><b>Aún sin parciales</b>Aparecen en cuanto empiece a moverse.</div></div>`;
+    return h + `<div class="grp"><div class="empty"><b>Aún sin parciales</b></div></div>`;
   h += `<div class="sp"><div class="sph"><span>Km</span><span>Ritmo</span><span></span>${hasAlt ? '<span>Desn.</span>' : ''}</div>${sp
     .map((s) => {
       const w = fastest > 0 ? clamp((fastest / s.pace) * 100, 6, 100) : 0;
@@ -364,7 +364,7 @@ export function renderTrk() {
   let h = '';
   if (rn) {
     if (rn.pre)
-      h = `<div class="grp"><div class="empty"><b>Aún no ha salido</b>Los ritmos aparecen en cuanto empiece.</div></div>`;
+      h = `<div class="grp"><div class="empty"><b>Aún no ha salido</b></div></div>`;
     else if (T.mode === 1) h = stravaHTML(rn, r);
     else h = live ? projHTML(rn, r) : summaryHTML(rn, r);
   } else if (T.mode === 1) {

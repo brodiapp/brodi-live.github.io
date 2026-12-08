@@ -28,7 +28,7 @@ export async function startRun(mode) {
   const pos = await getPos();
   clearToast();
   if (!pos)
-    return sheet('Sin señal GPS', 'Puedes empezar igual: la posición se engancha en cuanto haya señal.', [
+    return sheet('Sin señal GPS', '', [
       { t: 'Empezar igualmente', act: 'go', id: mode + '!' },
       { t: 'Prueba simulada', act: 'go', id: 'sim' },
     ]);
@@ -73,7 +73,7 @@ export async function quickStart() {
   const pos = await getPos(6500);
   clearToast();
   if (!pos) {
-    toast('Sin GPS aún: la ruta empieza en cuanto haya señal', 4000);
+    toast('Buscando GPS', 4000);
     return countdown(() => begin('free', FREE, null));
   }
   const hit = await nearbyRace(pos);

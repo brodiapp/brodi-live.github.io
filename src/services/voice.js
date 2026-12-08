@@ -47,10 +47,14 @@ function mark(id) {
   } catch (e) {}
 }
 
-/* iPhone (iOS 17+): que el audio de la web suene aunque el móvil esté en silencio. */
-try {
-  if (typeof navigator !== 'undefined' && navigator.audioSession) navigator.audioSession.type = 'playback';
-} catch (e) {}
+/* iPhone (iOS 17+): tipo de sesión de audio. 'playback' suena aunque el móvil esté en silencio,
+   pero no deja grabar: para grabar se cambia a 'play-and-record' y se vuelve al terminar. */
+function session(type) {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.audioSession) navigator.audioSession.type = type;
+  } catch (e) {}
+}
+session('playback');
 
 /* base64 → URL de blob: en iPhone arranca mucho antes que un data: largo */
 const urls = new Map();
@@ -226,10 +230,27 @@ const toB64 = (blob) =>
  * stop() resuelve con { b64, mime, du } (duración en segundos).
  */
 export async function startRecording({ onLevel, onAuto } = {}) {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  const mime = pickMime(),
-    rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 32000 }),
-    chunks = [],
+  session('play-and-record');
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (e) {
+    session('playback');
+    throw e;
+  }
+  const mime = pickMime();
+  let rec;
+  for (const o of [{ ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 32000 }, mime ? { mimeType: mime } : {}, {}])
+    try {
+      rec = new MediaRecorder(stream, o);
+      break;
+    } catch (e) {}
+  if (!rec) {
+    stream.getTracks().forEach((t) => t.stop());
+    session('playback');
+    throw Object.assign(new Error('MediaRecorder'), { name: 'RecorderError' });
+  }
+  const chunks = [],
     t0 = Date.now();
   let ctx = null,
     raf = 0,
@@ -260,6 +281,7 @@ export async function startRecording({ onLevel, onAuto } = {}) {
     try {
       ctx && ctx.close();
     } catch (e) {}
+    session('playback');
   };
   return {
     stop: () =>
@@ -298,5 +320,5 @@ export function micError(e) {
       ? 'Permiso denegado. Toca «aA» en la barra de Safari → Ajustes del sitio web → Micrófono → Permitir'
       : 'Permiso denegado. Permite el micrófono en el candado de la barra de direcciones';
   if (e && e.name === 'NotFoundError') return 'No hay micrófono disponible';
-  return 'No se pudo usar el micrófono';
+  return 'No se pudo usar el micrófono' + (e && e.name ? ' (' + e.name + ')' : '');
 }

@@ -60,9 +60,9 @@ export function goalSheet(raceId = S.raceId) {
     'goal',
     'Liebre',
     `<div class="hare-s">
-    <div class="hi">${I.rabbit}<p>Escribe el tiempo que quieres hacer en <b>${esc(r.name)}</b>. Una liebre correrá en el mapa a ese ritmo para que veas si vas por delante o por detrás.</p></div>
+    <div class="hi">${I.rabbit}<p><b>${esc(r.name)}</b></p></div>
     <label class="tin"><input id="gtime" inputmode="numeric" autocomplete="off" placeholder="h:mm:ss" value="${g ? fT(g) : ''}" data-id="${esc(r.id)}" data-len="${r.len}"></label>
-    <div class="gp num" id="gpace">${g ? fP(g / r.len) + ' min/km' : 'Escribe solo números: 25959 → 2:59:59'}</div>
+    <div class="gp num" id="gpace">${g ? fP(g / r.len) + ' min/km' : 'h:mm:ss'}</div>
     <div class="grp gap"><div class="row"><div class="tx"><b>Reparto</b><i>${S.strat === 'neg' ? 'Segunda mitad más rápida' : 'El mismo ritmo todo el recorrido'}</i></div><div class="mini-seg two">${Object.keys(STRAT)
       .map((k) => `<button class="${S.strat === k ? 'on' : ''}" data-act="strat" data-id="${k}">${STRAT[k]}</button>`)
       .join('')}</div></div>
@@ -76,7 +76,7 @@ export function goalSheet(raceId = S.raceId) {
       t = parseTime(v);
     inp.value = v;
     const ok = t != null && t >= 120;
-    $('#gpace').textContent = ok ? fP(t / r.len) + ' min/km' : 'Escribe solo números: 25959 → 2:59:59';
+    $('#gpace').textContent = ok ? fP(t / r.len) + ' min/km' : 'h:mm:ss';
     $('#gsave').disabled = !ok;
   });
   inp.addEventListener('keydown', (e) => {

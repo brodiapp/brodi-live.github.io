@@ -44,7 +44,6 @@ export function composeText(id) {
       <div class="field"><textarea id="mtext" rows="4" maxlength="${MAXLEN}" placeholder="Escribe algo para ${esc(first(rn.name))}…" enterkeyhint="send"></textarea>
         <div class="cmpf"><span id="mcount" class="num">0/${MAXLEN}</span><button class="send" id="msend" data-act="sendText" data-id="${esc(id)}" aria-label="Enviar" disabled>${I.send}</button></div></div>
       <div class="chips sug">${SUGGEST.map((s) => `<button class="chip" data-act="sugText" data-id="${esc(s)}">${esc(s)}</button>`).join('')}</div>
-      <div class="foot">Le sonará en voz alta en su móvil mientras tenga Brodi abierta.</div>
     </div>`,
   );
   const ta = $('#mtext'),
@@ -115,7 +114,7 @@ function recUI() {
           ? `<div class="recb"><button class="rbtn ghost" data-act="recPlay" aria-label="Escuchar">${I.play}</button></div>
              <div class="ha"><button class="btn" data-act="recAgain">Repetir</button><button class="btn or" data-act="recSend">${I.send}Enviar</button></div>`
           : `<div class="recb"><button class="rbtn ${st === 'rec' ? 'on' : ''}" data-act="${st === 'rec' ? 'recStop' : 'recStart'}" aria-label="${st === 'rec' ? 'Parar' : 'Grabar'}">${st === 'rec' ? I.stop : I.mic}</button></div>
-             <div class="hint">${st === 'rec' ? 'Toca para terminar' : 'Toca para grabar · hasta ' + MAX_REC + ' s'}</div>`
+             <div class="hint">${st === 'rec' ? 'Toca para terminar' : 'Hasta ' + MAX_REC + ' s'}</div>`
       }
     </div>`,
   );
@@ -230,8 +229,8 @@ export function inbox() {
       ? `<div class="grp gap">${L.map(
           (x) =>
             `<div class="row msg${playing() === x.id ? ' on' : ''}"><button class="mm" data-act="replay" data-id="${esc(x.id)}">${av(x.a, '', false, x.avatar)}<div class="tx"><b>${esc(x.a)}</b><i>${x.k === 'voice' ? I.mic : x.k === 'cheer' ? I.heart : ''}${esc(what(x))}</i></div><span class="rt num">${fC(x.at)}</span>${x.au || x.k !== 'voice' ? `<span class="ib pl">${I.play}<i class="eq"><b></b><b></b><b></b></i></span>` : ''}</button>${x.from ? `<button class="ib more" data-act="msgMore" data-id="${esc(x.from)}" data-name="${esc(x.a)}" aria-label="Opciones">···</button>` : ''}</div>`,
-        ).join('')}</div><div class="foot">Toca un mensaje para volver a escucharlo.</div>`
-      : `<div class="grp gap"><div class="empty"><b>Aún no hay mensajes</b>Cuando alguien te anime, te escriba o te mande una nota de voz, sonará aquí.</div></div>`) +
+        ).join('')}</div>`
+      : `<div class="grp gap"><div class="empty"><b>Aún no hay mensajes</b></div></div>`) +
       msgPrefs(),
   );
 }

@@ -39,8 +39,8 @@ function heroBody() {
     <div class="kp" id="hstat">${heroStats(m)}</div>
     <div class="ha one"><button class="btn or" data-act="open" data-id="me">${I.run}Volver a tu carrera</button></div>`;
   }
-  return `<h3>¿Salimos?</h3><div class="mt">Tu ruta, ritmos y amigos siguiéndote en directo.</div>
-  <div class="ha one"><button class="btn or big" data-act="fab">${I.run}Correr</button></div><div class="hint">Si estás en una carrera del calendario, Brodi la detecta por GPS.</div>`;
+  return `<h3>¿Salimos?</h3>
+  <div class="ha one"><button class="btn or big" data-act="fab">${I.run}Correr</button></div>`;
 }
 
 /** Tu carrera elegida, en pequeño: cuenta atrás y liebre. */
@@ -116,7 +116,7 @@ export function renderHoy() {
     ${raceCard()}
     <div id="livewrap"><div class="sec"><h2>En directo</h2><span id="livecount"></span></div><div id="rail"></div></div>
     <div class="sec"><h2>Actividad</h2></div>
-    ${feed.length ? `<div class="feed">${feed.map(feedCard).join('')}</div>` : `<div class="grp"><div class="empty"><b>Aún no hay actividad</b>Tus salidas y las de tus amigos aparecerán aquí. Sigue a alguien desde En vivo con su código.</div></div>`}
+    ${feed.length ? `<div class="feed">${feed.map(feedCard).join('')}</div>` : `<div class="grp"><div class="empty"><b>Aún no hay actividad</b></div></div>`}
     ${up.length ? `<div class="sec"><h2>Próximas carreras</h2><button class="sa" data-act="tab" data-t="car">Calendario</button></div><div class="grp">${up.map(raceRow).join('')}</div>` : ''}`;
   if (views.heroMap) {
     views.heroMap.destroy();
