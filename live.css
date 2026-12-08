@@ -1,0 +1,89 @@
+/* Pantalla En vivo. */
+.fol {
+  display: flex;
+  gap: 8px;
+  margin: 0 16px 4px;
+}
+.fol .srch {
+  flex: 1;
+  margin: 0;
+}
+.fol .srch input {
+  text-transform: uppercase;
+}
+.fol .srch input::placeholder {
+  text-transform: none;
+}
+.pchart {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 10px 4px 2px;
+}
+.pchart text {
+  font: 500 10px var(--rd);
+  fill: var(--ink2);
+}
+.ptw {
+  overflow-x: auto;
+}
+.pt {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+.pt th,
+.pt td {
+  padding: 9px 12px;
+  text-align: right;
+  white-space: nowrap;
+  border-top: 0.5px solid var(--sep);
+}
+.pt thead th {
+  border-top: 0;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--ink2);
+  padding-top: 12px;
+}
+.pt th span {
+  display: block;
+  margin-top: 3px;
+}
+.pt td:first-child,
+.pt th:first-child {
+  text-align: left;
+  font-weight: 600;
+  position: sticky;
+  left: 0;
+  background: var(--card);
+}
+.pt td b {
+  display: block;
+  font: 600 15px var(--rd);
+  font-variant-numeric: tabular-nums;
+}
+.pt td i {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--ink2);
+}
+.pt .mut b {
+  color: var(--ink2);
+  font-weight: 500;
+}
+.fol {
+  display: flex;
+  gap: 8px;
+  margin: 0 16px;
+}
+.fol .srch {
+  flex: 1;
+  margin: 0;
+}
+.fol .btn {
+  height: 44px;
+}
+.fol .srch input {
+  text-transform: none;
+}

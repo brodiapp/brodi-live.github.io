@@ -1,0 +1,133 @@
+/* Pantalla Inicio. */
+.hero {
+  margin: 0 16px;
+  background: var(--card);
+  border-radius: 32px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.hero .mp {
+  height: 230px;
+  position: relative;
+  background: var(--land);
+}
+.hero .mp::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 70px;
+  background: linear-gradient(transparent, var(--card));
+}
+.hero .bd {
+  padding: 2px 20px 20px;
+}
+.hero h3 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.003em;
+}
+.hero .mt {
+  color: var(--ink2);
+  font-size: 15px;
+  margin-top: 2px;
+}
+.kp {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 18px 0;
+}
+.kp div {
+  font-size: 13px;
+  color: var(--ink2);
+}
+.kp b {
+  display: block;
+  font: 600 24px/1.15 var(--rd);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.ha {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.rail {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 0 16px 4px;
+  scrollbar-width: none;
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+.fc {
+  flex: none;
+  width: 168px;
+  scroll-snap-align: start;
+  background: var(--card);
+  border-radius: 24px;
+  padding: 14px;
+  text-align: left;
+}
+.fc .top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.fc b {
+  display: block;
+  margin-top: 12px;
+  font-weight: 600;
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fc i {
+  display: block;
+  font-style: normal;
+  color: var(--ink2);
+  font-size: 14px;
+}
+.fc .pj {
+  margin-top: 10px;
+  font: 600 20px var(--rd);
+  font-variant-numeric: tabular-nums;
+}
+.hero .mp {
+  pointer-events: none;
+}
+.hero .mp::after {
+  pointer-events: none;
+  z-index: 2;
+}
+.hero.flat {
+  box-shadow: none;
+  margin: 8px 16px 0;
+  border-radius: 26px;
+}
+.hero.flat .mp {
+  pointer-events: auto;
+}
+.hero.flat .mp::after {
+  display: none;
+}
+.mp.tall {
+  height: 300px;
+}
+.ha.one {
+  grid-template-columns: 1fr;
+}
+.prebox {
+  margin: 14px 0 2px;
+  font-size: 15px;
+  color: var(--ink2);
+}
+.hero .mp + * {
+  margin-top: 6px;
+}

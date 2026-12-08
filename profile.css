@@ -1,0 +1,45 @@
+/* Pantalla Perfil. */
+.code {
+  margin: 0 16px;
+  padding: 22px 20px 18px;
+  border-radius: 26px;
+  background: var(--card);
+  text-align: center;
+}
+.code small {
+  font-size: 14px;
+  color: var(--ink2);
+}
+.code b {
+  display: block;
+  font: 700 38px/1.2 var(--rd);
+  letter-spacing: 0.08em;
+  margin: 4px 0 16px;
+}
+.code .ha {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.pf {
+  text-align: center;
+  padding: 0 20px 18px;
+}
+.pf .av {
+  margin: 0 auto 10px;
+}
+.pn {
+  font-size: 24px;
+  font-weight: 700;
+}
+.ps {
+  color: var(--ink2);
+  font-size: 15px;
+}
+.gadj {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 4px 16px 8px;
+}

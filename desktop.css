@@ -1,0 +1,213 @@
+/* Ordenador (≥ 900 px): barra superior, panel lateral y mapa a pantalla completa. Tableta al principio. */
+#stage {
+  display: none;
+}
+@media (min-width: 600px) and (max-width: 899px) {
+  #app {
+    max-width: 520px;
+  }
+}
+html.desk body {
+  background: var(--land);
+}
+html.desk button {
+  cursor: pointer;
+}
+html.desk #stage {
+  display: block;
+  position: fixed;
+  left: 440px;
+  top: 64px;
+  right: 0;
+  bottom: 0;
+}
+html.desk #app {
+  position: fixed;
+  left: 0;
+  top: 64px;
+  bottom: 0;
+  width: 440px;
+  max-width: none;
+  height: auto;
+  margin: 0;
+  box-shadow:
+    0.5px 0 0 var(--sep),
+    14px 0 40px rgba(30, 26, 16, 0.06);
+}
+html.desk .dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: auto;
+  height: 64px;
+  padding: 0 20px 0 24px;
+  gap: 16px;
+  background: var(--bg);
+  box-shadow: 0 0.5px 0 var(--sep);
+}
+html.desk .brand {
+  display: block;
+  font-weight: 800;
+  font-size: 23px;
+  letter-spacing: -0.035em;
+  margin-right: 16px;
+}
+html.desk .tabs {
+  flex: none;
+  height: auto;
+  display: flex;
+  gap: 2px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+html.desk .tabs button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+html.desk .tabs button:hover {
+  background: var(--fill2);
+}
+html.desk .tabs button.on {
+  background: var(--fill);
+}
+html.desk .tabs button svg {
+  width: 20px;
+  height: 20px;
+}
+html.desk .fab {
+  margin-left: auto;
+  width: auto;
+  height: 42px;
+  padding: 0 20px 0 14px;
+  border-radius: 21px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 15px;
+  box-shadow: none;
+}
+html.desk .fab svg {
+  width: 22px !important;
+  height: 22px !important;
+}
+html.desk .fab .l0,
+html.desk .fab.run .l1 {
+  display: inline;
+}
+html.desk .fab.run .l0 {
+  display: none;
+}
+html.desk .mp,
+html.desk .hero.flat,
+html.desk .nb {
+  display: none;
+}
+html.desk .hero .bd {
+  padding-top: 20px;
+}
+html.desk .scr {
+  padding-top: 8px;
+  padding-bottom: 40px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink3) transparent;
+}
+html.desk .lt {
+  padding-top: 24px;
+}
+html.desk .trk {
+  box-shadow: none;
+  background: var(--bg);
+}
+html.desk .tmap,
+html.desk .side,
+html.desk #tcard {
+  display: none;
+}
+html.desk .tbody {
+  display: block;
+  padding-top: 118px;
+  padding-bottom: 40px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink3) transparent;
+}
+html.desk .ttop {
+  background: var(--bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  padding-top: 12px;
+}
+html.desk .ttop .gb {
+  box-shadow: none;
+  background: var(--fill);
+}
+html.desk #seg {
+  grid-template-columns: 1fr 1fr;
+  background: var(--fill);
+}
+html.desk #seg button:first-child {
+  display: none;
+}
+html.desk #seg::before {
+  width: calc((100% - 6px) / 2);
+}
+html.desk .tcard.desk {
+  display: block;
+  position: static;
+  margin: 0 16px 16px;
+  background: var(--card);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-radius: 26px;
+}
+html.desk .row {
+  cursor: pointer;
+}
+html.desk button.row:hover,
+html.desk .fc:hover {
+  background: var(--fill2);
+}
+html.desk .ov {
+  position: fixed;
+  z-index: 70;
+}
+html.desk .ov.on {
+  display: grid;
+  place-items: center;
+}
+html.desk .sheet {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  width: 400px;
+  animation: pop 0.2s ease-out;
+}
+html.desk .lsheet {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  width: 520px;
+  height: min(760px, calc(100vh - 80px));
+  border-radius: 28px;
+  animation: pop 0.2s ease-out;
+}
+html.desk .lsheet .gr {
+  display: none;
+}
+html.desk .toast {
+  position: fixed;
+  top: 80px;
+}

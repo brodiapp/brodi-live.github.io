@@ -1,0 +1,13 @@
+{
+  "name": "brodi",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Sigue carreras en vivo: posición, ritmos y hora de llegada.",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8766",
+    "test": "node --test",
+    "test:e2e": "python3 tests/e2e/flow.py"
+  },
+  "engines": { "node": ">=20" }
+}

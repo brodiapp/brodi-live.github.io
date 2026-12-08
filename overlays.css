@@ -1,0 +1,171 @@
+/* Hojas, avisos y cuenta atrás. */
+.ov {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: none;
+}
+.ov.on {
+  display: block;
+}
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.32);
+  animation: fi 0.25s;
+}
+@keyframes fi {
+  from {
+    opacity: 0;
+  }
+}
+.sheet {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(env(safe-area-inset-bottom) + 8px);
+  display: grid;
+  gap: 8px;
+  animation: su 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+@keyframes su {
+  from {
+    transform: translateY(110%);
+  }
+}
+.sheet .grp {
+  margin: 0;
+  border-radius: 28px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(30px) saturate(1.9);
+  backdrop-filter: blur(30px) saturate(1.9);
+}
+.sheet .row {
+  justify-content: center;
+  font-size: 18px;
+  min-height: 58px;
+}
+.sheet .hd {
+  padding: 16px 20px 12px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink2);
+}
+.sheet .red {
+  color: #e5484d;
+  font-weight: 500;
+}
+.cd {
+  position: absolute;
+  inset: 0;
+  background: var(--acc);
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.cd b {
+  font: 800 180px/1 var(--rd);
+  animation: cz 1s ease-out infinite;
+}
+@keyframes cz {
+  from {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+  30% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.toast {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 32px);
+  padding: 12px 18px;
+  border-radius: 24px;
+  font-size: 15px;
+  font-weight: 500;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+  box-shadow:
+    inset 0 0 0 0.5px var(--gline),
+    var(--shadow);
+  animation: td 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+}
+@keyframes td {
+  from {
+    transform: translate(-50%, -140%);
+  }
+}
+.lsheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 90%;
+  background: var(--bg);
+  border-radius: 38px 38px 0 0;
+  display: flex;
+  flex-direction: column;
+  animation: su 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.18);
+}
+.lsheet .gr {
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--ink3);
+  margin: 8px auto 0;
+  flex: none;
+}
+.lsheet .sh {
+  display: grid;
+  grid-template-columns: 70px 1fr 70px;
+  align-items: center;
+  padding: 8px 12px;
+  flex: none;
+}
+.lsheet .sh b {
+  text-align: center;
+  font-size: 17px;
+}
+.lsheet .sh button {
+  justify-self: end;
+  font-weight: 600;
+  color: var(--acc2);
+  height: 44px;
+  padding: 0 6px;
+}
+.lsheet .sb {
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 30px);
+}
+.sheet .hd b {
+  display: block;
+  color: var(--ink);
+  font-size: 17px;
+  margin-bottom: 4px;
+}
+.sheet .row {
+  gap: 10px;
+}
+.sheet .hd:empty {
+  display: none;
+}
+.lsheet.still {
+  animation: none;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
