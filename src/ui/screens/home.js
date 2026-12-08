@@ -33,8 +33,8 @@ function heroBody() {
     <div class="kp"><div><b>${fK(l.d, l.d < 100000 ? 2 : 1)}</b>km</div><div><b>${m.pre ? '0:00' : fT(nowOf(m))}</b>tiempo</div><div><b>${fP(m.pausedAt ? 0 : paceNow(m) || (r.len ? pj.p : 0))}</b>min/km</div></div>
     <div class="ha one"><button class="btn or" data-act="open" data-id="me">${I.run}Volver a tu carrera</button></div>`;
   }
-  return `<h3>¿Salimos?</h3><div class="mt">Graba tu ruta y que tus amigos te sigan en directo.</div>
-  <div class="ha"><button class="btn or" data-act="go" data-id="free">${I.run}Correr ahora</button><button class="btn" data-act="tab" data-t="car">${I.flag}Carrera</button></div>`;
+  return `<h3>¿Salimos?</h3><div class="mt">Tu ruta, ritmos y amigos siguiéndote en directo.</div>
+  <div class="ha one"><button class="btn or big" data-act="fab">${I.run}Correr</button></div><div class="hint">Si estás en una carrera del calendario, Brodi la detecta por GPS.</div>`;
 }
 
 /** Tu carrera elegida, en pequeño: cuenta atrás y liebre. */

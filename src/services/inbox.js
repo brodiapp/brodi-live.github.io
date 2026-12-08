@@ -5,7 +5,7 @@
 import { ui } from '../ports.js';
 import { S, save } from '../state/store.js';
 import { runtime } from '../state/runtime.js';
-import { playClip, say } from './voice.js';
+import { playClip, playNow, say } from './voice.js';
 
 if (!runtime.inbox.length && S.inbox.length) runtime.inbox = S.inbox.slice();
 
@@ -19,7 +19,7 @@ export function receive(o, from, at) {
     id: from.id + ':' + at,
     k: o.k || 'cheer',
     m: String(o.m || '').slice(0, 280),
-    a: o.a || from.display_name || 'Alguien',
+    a: o.a || from.display_name || 'Un amigo',
     avatar: from.avatar_url || null,
     au: o.au || null,
     mt: o.mt || null,
@@ -43,8 +43,7 @@ export function receive(o, from, at) {
 export function replay(id) {
   const x = runtime.inbox.find((m) => m.id === id);
   if (!x) return;
-  if (x.au) playClip(x.au, x.mt);
-  else say(x.k === 'text' ? x.a + ' dice: ' + x.m : x.a + ': ' + x.m);
+  playNow(x.k === 'text' ? x.a + ' dice: ' + x.m : x.a + ': ' + x.m, x.au, x.mt);
 }
 
 /** Aviso hablado para quien sigue (por ejemplo, "llega al km 30 en 3 min"). */

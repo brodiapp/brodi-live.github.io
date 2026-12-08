@@ -47,7 +47,8 @@ export function renderPer() {
   <div class="sec"><h2>Privacidad</h2></div><div class="grp">
    <button class="row" data-act="share"><span class="ic">${VIS[S.vis][1]}</span><div class="tx"><b>Quién te ve</b><i>${VIS[S.vis][0]} · ${S.friends.length} ${S.friends.length === 1 ? 'amigo' : 'amigos'}</i></div>${I.chev}</button>
    <button class="row" data-act="tLive"><div class="tx"><b>Compartir en vivo</b><i>${S.live ? 'Tu posición viaja cifrada' : 'Nadie ve tu posición'}</i></div><span class="tog ${S.live ? 'on' : ''}"></span></button></div>
-  <div class="sec"><h2>GPS</h2></div><div class="grp"><button class="row" data-act="gpsTest"><span class="ic">${I.free}</span><div class="tx"><b>Probar GPS</b><i id="gpst">Comprueba la señal de este dispositivo</i></div>${I.chev}</button></div>
+  <div class="sec"><h2>GPS</h2></div><div class="grp"><button class="row" data-act="gpsTest"><span class="ic">${I.free}</span><div class="tx"><b>Probar GPS</b><i id="gpst">Comprueba la señal de este dispositivo</i></div>${I.chev}</button>
+  <button class="row" data-act="simGo"><span class="ic">${I.play}</span><div class="tx"><b>Prueba simulada</b><i>Recorre tu carrera elegida ×20 para probar con amigos</i></div>${I.chev}</button></div>
   <div class="foot">${runtime.online ? 'Conectado al servidor' : 'Sin conexión con el servidor'} · Brodi 2.0${NS ? ' · perfil ' + esc(NS) : ''}</div>`;
   const nk = $('#nick');
   if (nk)

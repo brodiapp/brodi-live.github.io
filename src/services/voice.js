@@ -10,8 +10,12 @@ const SILENT = 'data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AA
 let el = null,
   queue = Promise.resolve();
 
-/** Llamar dentro de un toque del usuario. */
+let unlocked = false;
+
+/** Llamar dentro de un toque del usuario. Solo hace falta una vez por sesión. */
 export function unlockAudio() {
+  if (unlocked) return;
+  unlocked = true;
   try {
     if (!el) {
       el = new Audio();
@@ -23,9 +27,36 @@ export function unlockAudio() {
     if (p && p.catch) p.catch(() => {});
   } catch (e) {}
   try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(' ');
+    const u = new SpeechSynthesisUtterance('.');
     u.volume = 0;
+    u.lang = 'es-ES';
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+/**
+ * Reproduce YA, dentro del toque (iPhone solo deja sonar audio iniciado por un toque).
+ * Para volver a escuchar un mensaje desde la bandeja.
+ */
+export function playNow(text, b64, mime) {
+  unlocked = true;
+  try {
+    speechSynthesis.cancel();
+  } catch (e) {}
+  if (b64) {
+    try {
+      if (!el) el = new Audio();
+      el.src = 'data:' + (mime || 'audio/mp4') + ';base64,' + b64;
+      const p = el.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+    return;
+  }
+  try {
+    const u = new SpeechSynthesisUtterance(text),
+      v = bestVoice();
+    u.lang = v ? v.lang : 'es-ES';
+    if (v) u.voice = v;
     speechSynthesis.speak(u);
   } catch (e) {}
 }
@@ -120,9 +151,7 @@ const toB64 = (blob) =>
  * stop() resuelve con { b64, mime, du } (duración en segundos).
  */
 export async function startRecording({ onLevel, onAuto } = {}) {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-  });
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   const mime = pickMime(),
     rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 32000 }),
     chunks = [],
@@ -181,4 +210,18 @@ export async function startRecording({ onLevel, onAuto } = {}) {
       end();
     },
   };
+}
+
+/** Explica en palabras por qué no se pudo grabar. */
+export function micError(e) {
+  const ua = navigator.userAgent || '',
+    inApp = /FBAN|FBAV|Instagram|WhatsApp|Line\/|GSA\/|Twitter/i.test(ua);
+  if (!window.isSecureContext) return 'El micrófono solo funciona en https://brodiapp.github.io';
+  if (inApp) return 'Este navegador de la app no deja grabar: abre el enlace en Safari o Chrome';
+  if (e && e.name === 'NotAllowedError')
+    return /iPhone|iPad/.test(ua)
+      ? 'Permiso denegado. Toca «aA» en la barra de Safari → Ajustes del sitio web → Micrófono → Permitir'
+      : 'Permiso denegado. Permite el micrófono en el candado de la barra de direcciones';
+  if (e && e.name === 'NotFoundError') return 'No hay micrófono disponible';
+  return 'No se pudo usar el micrófono';
 }

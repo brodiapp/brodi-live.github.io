@@ -6,11 +6,11 @@
  */
 import { $, esc } from '../../lib/dom.js';
 import { fC, fT } from '../../lib/format.js';
-import { S, save } from '../../state/store.js';
+import { S, myShort, save } from '../../state/store.js';
 import { runtime } from '../../state/runtime.js';
 import { sendMessage } from '../../services/social.js';
 import { replay } from '../../services/inbox.js';
-import { MAX_REC, canRecord, startRecording, unlockAudio } from '../../services/voice.js';
+import { MAX_REC, canRecord, micError, startRecording, unlockAudio } from '../../services/voice.js';
 import { I } from '../components/icons.js';
 import { lsheet, ov, toast } from '../components/overlay.js';
 import { av } from '../components/widgets.js';
@@ -39,6 +39,7 @@ export function composeText(id) {
     'Mensaje',
     `<div class="cmp">
       <div class="to">${av(rn.name, '', false, rn.avatar)}<div><small>Para</small><b>${esc(rn.name)}</b></div></div>
+      ${myShort() === 'Tú' ? `<label class="field me"><input id="mname" placeholder="Tu nombre (para que sepa quién eres)" maxlength="40" autocomplete="given-name"></label>` : ''}
       <div class="field"><textarea id="mtext" rows="4" maxlength="${MAXLEN}" placeholder="Escribe algo para ${esc(first(rn.name))}…" enterkeyhint="send"></textarea>
         <div class="cmpf"><span id="mcount" class="num">0/${MAXLEN}</span><button class="send" id="msend" data-act="sendText" data-id="${esc(id)}" aria-label="Enviar" disabled>${I.send}</button></div></div>
       <div class="chips sug">${SUGGEST.map((s) => `<button class="chip" data-act="sugText" data-id="${esc(s)}">${esc(s)}</button>`).join('')}</div>
@@ -68,7 +69,18 @@ export function suggest(text) {
   ta.focus();
 }
 
+/** Si quien escribe aún no tiene nombre, lo guarda antes de enviar. */
+function takeName() {
+  const n = $('#mname');
+  if (n && n.value.trim()) {
+    S.nick = n.value.trim().slice(0, 40);
+    S.profDirty = true;
+    save();
+  }
+}
+
 export async function sendText(id) {
+  takeName();
   const ta = $('#mtext'),
     m = ta ? ta.value.trim().slice(0, MAXLEN) : '';
   if (!m) return;
@@ -111,7 +123,7 @@ function recUI() {
 export function composeVoice(id) {
   unlockAudio();
   if (!runtime.remote[id]) return;
-  if (!canRecord()) return toast('Este navegador no permite grabar audio');
+  if (!canRecord()) return toast(micError(null), 7000);
   R = { id, ctl: null, clip: null };
   recUI();
 }
@@ -139,7 +151,7 @@ export async function recStart() {
       if (el) el.textContent = fT((Date.now() - R.t0) / 1000);
     }, 250);
   } catch (e) {
-    toast('Sin permiso para el micrófono');
+    toast(micError(e), 7000);
     R.ctl = null;
     recUI();
   }

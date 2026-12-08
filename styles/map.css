@@ -160,3 +160,11 @@
   height: 100%;
   object-fit: cover;
 }
+
+/* los marcadores quedan dentro del mapa: nunca por encima de la tarjeta ni de la barra */
+.tmap,
+#stage,
+.mp {
+  isolation: isolate;
+  z-index: 0;
+}

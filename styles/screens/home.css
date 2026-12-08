@@ -310,3 +310,15 @@
   width: 130px;
   height: 130px;
 }
+
+.btn.big {
+  height: 58px;
+  font-size: 19px;
+  border-radius: 29px;
+}
+.hero .hint {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--ink2);
+  text-align: center;
+}

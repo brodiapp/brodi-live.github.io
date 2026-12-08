@@ -242,7 +242,7 @@ export class MapV {
     if (this.dead) return;
     this.followOn = on;
     if (on && this.focusPos)
-      this.map.easeTo({ center: ll(this.focusPos), zoom: Math.max(this.map.getZoom(), 16), pitch: 48, duration: 900 });
+      this.map.easeTo({ center: ll(this.focusPos), zoom: Math.max(this.map.getZoom(), 16), pitch: 48, duration: 900, padding: this.pad() });
     else if (!on) this.fit();
   }
   /**
@@ -329,7 +329,7 @@ export class MapV {
     if (this.followOn && this.focusPos && !this.mini) {
       const c = this.map.getCenter();
       if (Math.abs(c.lat - this.focusPos[0]) + Math.abs(c.lng - this.focusPos[1]) > 2e-5)
-        this.map.easeTo({ center: ll(this.focusPos), duration: 800 });
+        this.map.easeTo({ center: ll(this.focusPos), duration: 800, padding: this.pad() });
     }
   }
   /** Mueve los marcadores suavemente hacia su posición nueva (se llama en cada fotograma). */

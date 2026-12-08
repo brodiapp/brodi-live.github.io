@@ -149,6 +149,17 @@ export function boot() {
   setInterval(() => {
     if (document.visibilityState === 'visible') sync();
   }, 5000);
+  /* si hay versión nueva publicada, recarga sola (nunca en mitad de una carrera) */
+  const build = (document.querySelector('meta[name=brodi-build]') || {}).content;
+  if (build)
+    setInterval(async () => {
+      if (running() || document.visibilityState !== 'visible') return;
+      try {
+        const t = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then((r) => r.text());
+        const m = t.match(/brodi-build" content="([^"]+)/);
+        if (m && m[1] !== build) location.reload();
+      } catch (e) {}
+    }, 120000);
   initBackend().then(async (ok) => {
     if (ok) {
       try {

@@ -457,3 +457,17 @@ html.desk .banner {
   right: 20px;
   width: 380px;
 }
+
+.field.me {
+  display: block;
+  margin-bottom: 10px;
+  padding: 12px 18px;
+}
+.field.me input {
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: none;
+  font: 500 17px var(--sf);
+  color: var(--ink);
+}

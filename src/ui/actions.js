@@ -27,7 +27,7 @@ import { carList, chooseRace, pickRace, stravaRoutes } from './screens/races.js'
 import { renderPer } from './screens/profile.js';
 import { closeTrk, openCourse, openRunner, renderTrk, setMode, upcoming } from './screens/tracker.js';
 import { goalSheet, parseTime, shareSheet, startSheet } from './sheets.js';
-import { countdown, startRun } from './flows/start.js';
+import { countdown, quickStart, startRun } from './flows/start.js';
 import {
   cheer,
   composeText,
@@ -56,7 +56,22 @@ export const ACT = {
   pickRace: (a, id) => pickRace(id),
   choose: (a, id) => chooseRace(id),
   back: () => closeTrk(),
-  fab: () => startSheet(),
+  fab: () => {
+    unlockAudio();
+    quickStart();
+  },
+  raceGo: (a, id) => {
+    unlockAudio();
+    ov('');
+    S.raceId = id;
+    save();
+    startRun('race');
+  },
+  simGo: () => {
+    unlockAudio();
+    if (!race(S.raceId)) return toast('Elige antes una carrera para simularla');
+    startRun('sim');
+  },
   start: () => {
     unlockAudio();
     if (trkOpen()) closeTrk(true);

@@ -84,7 +84,7 @@ async def main():
         await B.click('[data-m="2"]'); await B.wait_for_timeout(500); await B.screenshot(path=OUT+'/v_b_proj.png')
         await B.click('[data-act=back]'); await B.wait_for_timeout(500)
         # B también corre (simulada) para ver dos en el mismo mapa desde C
-        await ev(B,"chooseRace('vlc')"); await B.wait_for_timeout(300); await B.click('#fab'); await B.wait_for_timeout(300); await B.click('#ov [data-act=go][data-id=sim]'); await B.wait_for_timeout(9000)
+        await ev(B,"chooseRace('vlc')"); await B.wait_for_timeout(300); await ev(B,"ACT.simGo()"); await B.wait_for_timeout(9000)
         await ev(B,"S.vis='public';save();push()"); await B.wait_for_timeout(800)
         C=await page(ctx,'c',1440,900); await ev(C,f"followCode('{codeA}')"); await C.wait_for_timeout(2500)
         print('C remote',await ev(C,'JSON.stringify(Object.values(runtime.remote).map(r=>({n:r.name,p:r.pings.length,d:Math.round(lastP(r).d),sim:r.sim})))'))
@@ -118,7 +118,7 @@ async def main():
         def tr(m): 
             a=m/R; return (c[0]+R*M.cos(a)/110540, c[1]+R*M.sin(a)/(111320*M.cos(M.radians(c[0]))))
         la,lo=tr(0); await ctx.set_geolocation({'latitude':la,'longitude':lo,'accuracy':5}); await A.wait_for_timeout(300)
-        await A.click('#fab'); await A.wait_for_timeout(300); await A.click('#ov [data-act=go][data-id=free]'); await A.wait_for_timeout(4600)
+        await A.click('#fab'); await A.wait_for_timeout(4600)
         m=0
         for k in range(104):
             m+=12; la,lo=tr(m); await ctx.set_geolocation({'latitude':la,'longitude':lo,'accuracy':5}); await A.wait_for_timeout(1000)

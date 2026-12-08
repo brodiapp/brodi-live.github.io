@@ -1,6 +1,7 @@
 /**
  * Flujo de empezar a correr: comprueba el GPS y la distancia al recorrido antes de la cuenta atrás.
  */
+import { ensureRace } from '../../services/catalog.js';
 import { ui } from '../../ports.js';
 import { $ } from '../../lib/dom.js';
 import { fDist } from '../../lib/format.js';
@@ -60,4 +61,45 @@ export function countdown(fn) {
       fn();
     }
   }, 1000);
+}
+
+/**
+ * Botón principal "Correr": empieza ya. Antes mira el GPS: si estás junto a una carrera de hoy
+ * (o de tu carrera elegida), pregunta si la quieres grabar como esa carrera.
+ */
+export async function quickStart() {
+  if (running()) return openRunner('me');
+  toast('Buscando GPS…', 7000);
+  const pos = await getPos(6500);
+  clearToast();
+  if (!pos) {
+    toast('Sin GPS aún: la ruta empieza en cuanto haya señal', 4000);
+    return countdown(() => begin('free', FREE, null));
+  }
+  const hit = await nearbyRace(pos);
+  if (hit)
+    return sheet(`¿Estás en ${hit.r.name}?`, hit.s.d < 150 ? 'Estás en la salida.' : `Estás en el km ${fK(hit.s.d, 1)} del recorrido.`, [
+      { t: 'Sí, grabar la carrera', act: 'raceGo', id: hit.r.id, ic: I.flag },
+      { t: 'No, correr libre', act: 'go', id: 'free', ic: I.free },
+    ]);
+  countdown(() => begin('free', FREE, pos));
+}
+
+/** Carrera cuyo recorrido pasa a menos de 300 m de ti: la elegida o una del catálogo de hoy (±1 día). */
+async function nearbyRace(pos) {
+  const t0 = new Date().setHours(0, 0, 0, 0),
+    ids = new Set();
+  if (S.raceId) ids.add(S.raceId);
+  for (const x of S.catalog) {
+    if (!x.date) continue;
+    const d = new Date(x.date + 'T00:00').getTime();
+    if (Math.abs(d - t0) <= 864e5) ids.add(x.id);
+  }
+  for (const id of ids) {
+    const r = race(id) || (await ensureRace(id));
+    if (!r || !r.pts) continue;
+    const s = snap(r, pos.la, pos.lo);
+    if (s.off < 300) return { r, s };
+  }
+  return null;
 }
